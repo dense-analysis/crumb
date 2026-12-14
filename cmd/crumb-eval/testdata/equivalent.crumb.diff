@@ -1,0 +1,9 @@
+--- a/retry.go
++++ b/retry.go
+@@ -0,0 +1,6 @@	# CRUMB 1 bogCBogAGAnVhbGxvdyA9IGF0dGVtcHRzIDw9IDICogBYIBT3xY2WYSzPFLy7BDGupso29iNix-cL4XDX2-qGZbM9AXVlcXVpdmFsZW50LmNydW1iLmRpZmY
++// attempts is the integer retry count.
++if attempts < 3 {
++    allow = true
++} else {
++    allow = false
++}

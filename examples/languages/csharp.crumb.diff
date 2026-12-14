@@ -1,0 +1,34 @@
+diff --git a/RaceResults.cs b/RaceResults.cs
+new file mode 100644
+--- /dev/null
++++ b/RaceResults.cs
+@@ -0,0 +1,29 @@	# CRUMB 1 zW8TQspCBbREDD1NFiAIUlCUWAXFOZoqCrUJAfnFmSWZZakhmbmqxRgmI1LTmgqnMTFPQAKvUc84vzStRsLVVMNBUKEotKS3KU8grzcmxXsTAwVRhAVOfkl-alJOqkJuamAc02xdI-acF5ybm5KQWlziWJWbmJAKlISbqKBhrWi9kYGZaxBChYNHqvUj2gY7MpfPWn3RiPrDeyHzcdNI951DusXULhKsMeRkrjJ3zcwtKS1IVSjKg5uenKZQWKJTkA0WKUlMV0hKLS4C2QD0G9ggA
++using System.Collections.Generic;
++
++public static class RaceResults
++{
++    public static double? FastestMean(IEnumerable<int> times)
++    {
++        var valid = new List<int>();
++        foreach (int time in times)
++        {
++            if (time > 0)
++            {
++                valid.Add(time);
++            }
++        }
++        if (valid.Count == 0)
++        {
++            return null;
++        }
++        valid.Sort();
++        int count = System.Math.Min(3, valid.Count);
++        long total = 0;
++        for (int i = 0; i < count; i++)
++        {
++            total += valid[i];
++        }
++        double mean = (double)total / count;
++        return mean;
++    }
++}

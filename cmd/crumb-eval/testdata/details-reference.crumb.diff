@@ -1,0 +1,16 @@
+--- a/internal/usage/usage.go
++++ b/internal/usage/usage.go
+@@ -34,0 +35,13 @@	# CRUMB 1 bogCCogAHAnhmZnVuYyAodCBUb3RhbHMpIHZhbGlkVG9rZW5zKCkgYm9vbCB7IHJldHVybiBzdWJzZXRzRml0VG90YWxzKHQpICYmIHQuSW5wdXQgPD0gbWF0aC5NYXhJbnQ2NC10Lk91dHB1dCB9ogQBAAYCogBYIFBgoFt2phgCq0dYTyBqMFXTjE4Ci66xG2W6Y2CE32m5AXgcZGV0YWlscy1yZWZlcmVuY2UuY3J1bWIuZGlmZg
++// validTokens checks that token subsets fit their totals and the combined count fits in int64.
++func (t Totals) validTokens() bool {
++	return t.Cached >= 0 && t.Written >= 0 && t.Reasoning >= 0 &&
++		t.Input >= t.Cached && t.Input-t.Cached >= t.Written && t.Output >= t.Reasoning &&
++		t.Input <= math.MaxInt64-t.Output
++}
++
++// details decodes the token subsets reported for one side of a turn.
++type details struct {
++	Cached    int64 `json:"cached_tokens"`      // Input tokens read from cache.
++	Written   int64 `json:"cache_write_tokens"` // Input tokens used to populate the cache.
++	Reasoning int64 `json:"reasoning_tokens"`   // Output tokens spent on reasoning.
++}

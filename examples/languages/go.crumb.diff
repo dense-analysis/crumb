@@ -1,0 +1,35 @@
+diff --git a/windows.go b/windows.go
+new file mode 100644
+--- /dev/null
++++ b/windows.go
+@@ -0,0 +1,30 @@	# CRUMB 1 zW8TQspCBaxEDJ1OFLmdZYk5mioKVrUJyfkGlX35eam5BSWV4Zl5KfnmxU2VwSWJRiUY5hKsJ1qLDmZtalJ4K1gNm-ZelFuUkFhRk5qX7F4XklyZnAFkaYHM1FzIwMS1iiFDIlNjbusP7cnN9iniohUfRLh1hDUe-lw6dZiq_DRYv5WlhrDD2BZmlkI8wTCG_SKEEapxCHtRlCiWZuakKUAcBAA
++package schedule
++
++import "sort"
++
++type Window struct {
++	Start int
++	End   int
++}
++
++func Merge(windows []Window) []Window {
++	valid := make([]Window, 0, len(windows))
++	for _, w := range windows {
++		if w.Start < w.End {
++			valid = append(valid, w)
++		}
++	}
++	sort.Slice(valid, func(i, j int) bool {
++		return valid[i].Start < valid[j].Start
++	})
++	merged := make([]Window, 0, len(valid))
++	for _, w := range valid {
++		last := len(merged) - 1
++		if last < 0 || w.Start > merged[last].End {
++			merged = append(merged, w)
++		} else if w.End > merged[last].End {
++			merged[last].End = w.End
++		}
++	}
++	return merged
++}

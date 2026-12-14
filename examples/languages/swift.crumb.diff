@@ -1,0 +1,26 @@
+diff --git a/Streak.swift b/Streak.swift
+new file mode 100644
+--- /dev/null
++++ b/Streak.swift
+@@ -0,0 +1,21 @@	# CRUMB 1 zW8TQspCBcREDB1OFhgIQ5KSWKGRklhQr2CqkJFYW6-UmFihUK6gYKNjZKpQkFqUDpWsXMXAxVSjDVCelFpcAVefk56UDWSFFpalBpXkaIDM0FzIwMS1iiFDoaTl5S36lw0nJSZKZXac-X1USEbSfUvU08_3Xhh1MEh67GCsMnfNL80oUSjJSYQYpFJcUpSZmK-SngR2ikJuaWpKZl66QCHUGAA
++func longestStreak(days: [Int], target: Int) -> Int {
++    var hits: [Bool] = []
++    for steps in days {
++        if steps >= target {
++            hits.append(true)
++        } else {
++            hits.append(false)
++        }
++    }
++    var best = 0
++    var current = 0
++    for hit in hits {
++        if hit {
++            current += 1
++            best = max(best, current)
++        } else {
++            current = 0
++        }
++    }
++    return best
++}

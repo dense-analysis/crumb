@@ -1,0 +1,20 @@
+diff --git a/recent.js b/recent.js
+new file mode 100644
+--- /dev/null
++++ b/recent.js
+@@ -0,0 +1,15 @@	# CRUMB 1 zW8TQspCBcREDB1OFgYJCcn5ecYlCTmJJKpCyVchLLQcyAkqTcjKTwzKLM0ucKkODfDTKQMxiTetFDCxMFdYwXQWJ6anFQE25-cUlQanJqXklQLXFGhDDdBR8E0sy9HITKzQMdBRyMnMzSzQ1rRcyMDEtYohQ2LNOc6bVhi-bvzTY3puzTavt8uPbKUvO915v_3hRSqg4mZWxwsArsSwxOLkos6BE4dB2Be_U1AKFkoxUmFPBLlIoyVdITUzOALsEAA
++export function recentPages(visits, limit) {
++  const latest = new Map();
++  for (const visit of visits) {
++    if (visit.private) continue;
++    const previous = latest.get(visit.url);
++    if (!previous || previous.time < visit.time) {
++      latest.set(visit.url, visit);
++    }
++  }
++  const pages = Array.from(latest.values())
++    .sort((left, right) => right.time - left.time)
++    .slice(0, Math.max(0, limit))
++    .map(visit => visit.url);
++  return pages;
++}

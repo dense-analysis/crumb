@@ -1,0 +1,23 @@
+diff --git a/popular.dart b/popular.dart
+new file mode 100644
+--- /dev/null
++++ b/popular.dart
+@@ -0,0 +1,18 @@	# CRUMB 1 zW8TQspCBcREDO1OFqYJCWmZeYo5Ccn5pXkmxgi2E4Zefl5pbUFIZUpSZm5ua4pNfnlqUnFicqlGSmF6sab2IgYOpwgCmNS8xNxWksygxL9up0q0otbA0NS-5MiQjNc8PKKUBMVrTeiEDE9MihgiFipVfWaQFO2veVn9xfb5XfVXVXp3EtBPc1jathedkSj75MVZYBAGNUsjLL8pNzMmsSk1RAFmrkFSpkAYzXKE8syRDITGnICMxKbUkMxnojJLM1GIA
++List<String> popularTags(Iterable<String> tags) {
++  final counts = <String, int>{};
++  for (final tag in tags) {
++    final key = tag.trim().toLowerCase();
++    if (key.isNotEmpty) {
++      counts[key] = (counts[key] ?? 0) + 1;
++    }
++  }
++  final names = counts.keys.toList();
++  names.sort((a, b) {
++    final order = counts[b]!.compareTo(counts[a]!);
++    if (order != 0) {
++      return order;
++    }
++    return a.compareTo(b);
++  });
++  return names;
++}

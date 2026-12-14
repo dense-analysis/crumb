@@ -1,0 +1,170 @@
+diff --git a/docs/artifact-format.md b/docs/artifact-format.md
+new file mode 100644
+index 0000000..3710fac
+--- /dev/null
++++ b/docs/artifact-format.md
+@@ -0,0 +1,40 @@	# CRUMB 1 zPJLBihxVFIarelBB1HWyEH5cavpCRAcMbtIzEwPOZMI4ARduTtc91ffQt-4tz7nV1eVOBHHjzqUgXQ_g1r0v4FbwJQK-gNAT8wIf_3e-M1c_H6rFXC3q_dXZzYurFaxkZUObozdIQhjSFoHJS9qYw7V6SaQTeipNQMk5GhpKoL6PE0pgeGlbd6jemquTev_DGg2pChvOVtc3Dt-hIVVhg9KI84snl49vLzAGTrCOYmR9gKLCHq3mDp-dYj0VNodVLgGDMYbUk_fs8eLmcmnUMlZkfPqJwzk32bNHlE4KxPAQV7Jyc3VS759fpzihBEYragVhSNvX05R3wiM6LuSpkMNzKk1gwygl5KEcr2DoyQwlaB42wR2qd-aqrvdPl1jF3GwNTd6xgnesEzSPDreB0YmZpM0y8RglMTrSLSvWHHPaGEqGFIPm0R1pz5Y4y55ByaPXbIz-btxdEqxjbrbm8CQ3g6GhhDbSBsbNoFImZEXP2mbtKDXs5qqu958v8YXmoX-FaHIyboYiO0YY0vaYOSdGK5FfG-cda6TeHaqTuVrU-5uvnj5efvzp6Z2lHUtnlY0kiuipNOEuFHKKk8PFvqfkX71RydixSjuhBBZFE0k6c4eqnqtFvZ9uA2MnPLJCmbyhjyQJXtrWQMljx2qSEx6CUsqFiuRkDs94xJYnQ0cT1ozcF8mJosNZoLRhj44pSdoYlL8dRBmExOP_PLeYq6_x6J_3vrn_xgf3_n300_vy4M1f3753-ftfv_z28qN3v__x7w_lZb2_f44__8CXzP1RexRltFk7Kv8NAA
++# Annotated unified diffs
++
++A `.crumb.diff` is a two-way unified patch. CRUMB appends annotations to the optional heading after a hunk header's closing `@@`.
++Ordinary patch tools see the original line ranges and patch body. See [a complete example](../cmd/crumb/testdata/search.crumb.diff).
++
++## Header suffix
++
++```text
++@@ -old,count +new,count @@ original heading<TAB># CRUMB 1 <codec><payload>
++```
++
++`<TAB>` is a single tab byte. The codec is `b` for CBOR or `z` for raw DEFLATE-compressed CBOR.
++The payload is unpadded URL-safe Base64 of those bytes. The writer tries compression for data of at least 96 bytes and uses it only when smaller.
++Decoded CBOR per header is limited to 1 MiB. Use definite lengths, unique keys, and no tags.
++
++The first hunk carries review metadata. A later hunk with no folds or grouping usually has no suffix.
++A patch without hunks has nowhere to store review metadata and passes through unchanged.
++
++## CBOR maps
++
++Keys are integers. Optional fields can be absent.
++
++| Map | `0` | `1` | `2` | `3` |
++| --- | --- | --- | --- | --- |
++| Hunk | Block array | Group | Review metadata | — |
++| Block | Diff row count | Prose brief | Replacement code | Focus |
++| Group | Hunk count | Prose brief | Replacement code | Focus |
++| Review metadata | 32-byte SHA-256 digest | Title | Model ID | Notice |
++
++- Blocks consume consecutive patch rows in order, including context, and must cover the entire hunk. The `\ No newline at end of file` marker belongs to the preceding row. An omitted block array means one original block.
++- A block without a preview stays open. A generated fold uses code for source or prose for documentation. Focus is an optional `security` or `performance` hint.
++- A group starts at the owning hunk and spans at least two consecutive hunks in the same file. Groups cannot overlap. Expansion uses the member hunks' original headers and rows.
++
++## Recovery and compatibility
++
++The reader removes the suffixes, preserving original headings and line endings, and verifies the digest against the recovered patch when metadata is present.
++The digest checks patch bytes, **not** the accuracy, origin, or integrity of the previews themselves. Inspect original rows before making review decisions.
++
++CRUMB writes version 1 hunk annotations. The viewer accepts annotated patches and plain unified diffs.
++Readers reject unsupported versions and codecs. New optional keys can extend the format, but changing an existing key's meaning requires a new version.
+diff --git a/internal/review/packed.go b/internal/review/packed.go
+new file mode 100644
+index 0000000..aec5a3c
+--- /dev/null
++++ b/internal/review/packed.go
+@@ -0,0 +1,118 @@	# CRUMB 1 zjJLBitRAEIabKC6di3jzIpS3BMLiiuxh3BzMrqAgM5BBRDyV3RWmmZ7uUOnWjDKP4EMkTypkRJyJgtc6_P__fdQgfgzi8ZNRPEr6z8q7LsAO-1fO-YDBeLc23whKuIKbG3j-LP2CDC2qLek7Ul4TQwldYKPCbbWq70h5TZxdXRfzlAKuX-SDeDCKi6T_KDUGLICYYVHCDrnboK18dJr0bbWqs00xH5Kn0jRAzPC0BGcsfAemENmBM7YAYobDIJJRPEz6T1KaZjotSqBLTY3FQG9d8FVsGuLsOGC6XlbUhXVLpPOXJ_GplPKsIZXyMAg5ioukV6cUmpTXVPnoNOkav76v32Ut7q1H_Rcf_4Zh6qINxbTkMIh7UxfJP5SVYNy0_HWPKtj9ytE6MOHuF9VMfp7-1nGubt52P-k_yM2xf1FCdC2q7dK7ZbT2TXTb7OQDCtAY8L9p5M8BAA
++package review
++
++import (
++	"bytes"
++	"compress/flate"
++	"crypto/sha256"
++	"encoding/base64"
++	"encoding/hex"
++	"errors"
++	"io"
++
++	"github.com/fxamacker/cbor/v2"
++)
++
++// packedHunk stores the optional fields of a hunk annotation.
++// Each field has a stable integer key.
++type packedHunk struct {
++	Blocks []annotation  `cbor:"0,keyasint,omitempty"`
++	Group  *Group        `cbor:"1,keyasint,omitempty"`
++	Review *packedReview `cbor:"2,keyasint,omitempty"`
++}
++
++type packedReview struct {
++	Digest []byte `cbor:"0,keyasint"`
++	Title  string `cbor:"1,keyasint,omitempty"`
++	Model  string `cbor:"2,keyasint,omitempty"`
++	Notice string `cbor:"3,keyasint,omitempty"`
++}
++
++const maxAnnotationSize = 1 << 20
++
++var packedDecoder = func() cbor.DecMode {
++	mode, err := (cbor.DecOptions{
++		DupMapKey:        cbor.DupMapKeyEnforcedAPF,
++		MaxNestedLevels:  16,
++		MaxArrayElements: maxAnnotationSize,
++		MaxMapPairs:      64,
++		IndefLength:      cbor.IndefLengthForbidden,
++		TagsMd:           cbor.TagsForbidden,
++	}).DecMode()
++	if err != nil {
++		panic(err)
++	}
++	return mode
++}()
++
++type hunkEncoder struct {
++	buffer bytes.Buffer
++	writer *flate.Writer
++}
++
++func (e *hunkEncoder) encode(h packedHunk) ([]byte, error) {
++	data, err := cbor.Marshal(h)
++	if err != nil {
++		return nil, err
++	}
++	if len(data) > maxAnnotationSize {
++		return nil, errors.New("CRUMB hunk annotation exceeds size limit")
++	}
++	codec := byte('b')
++	if len(data) >= 96 {
++		e.buffer.Reset()
++		if e.writer == nil {
++			e.writer, err = flate.NewWriter(&e.buffer, flate.BestSpeed)
++			if err != nil {
++				return nil, err
++			}
++		} else {
++			e.writer.Reset(&e.buffer)
++		}
++		if _, err := e.writer.Write(data); err != nil {
++			return nil, err
++		}
++		if err := e.writer.Close(); err != nil {
++			return nil, err
++		}
++		if e.buffer.Len() < len(data) {
++			data, codec = e.buffer.Bytes(), 'z'
++		}
++	}
++	return base64.RawURLEncoding.AppendEncode([]byte{codec}, data), nil
++}
++
++func decodePackedHunk(payload []byte) (hunkAnnotation, error) {
++	var result hunkAnnotation
++	if len(payload) < 2 || len(payload)-1 > base64.RawURLEncoding.EncodedLen(maxAnnotationSize) {
++		return result, errors.New("invalid CRUMB 1 annotation size")
++	}
++	data, err := base64.RawURLEncoding.Strict().AppendDecode(nil, payload[1:])
++	if err != nil {
++		return result, errors.New("invalid CRUMB 1 annotation encoding")
++	}
++	switch payload[0] {
++	case 'b':
++	case 'z':
++		input := bytes.NewReader(data)
++		reader := flate.NewReader(input)
++		data, err = io.ReadAll(io.LimitReader(reader, maxAnnotationSize+1))
++		reader.Close()
++		if err != nil || input.Len() != 0 || len(data) > maxAnnotationSize {
++			return result, errors.New("invalid or oversized compressed CRUMB 1 annotation")
++		}
++	default:
++		return result, errors.New("unsupported CRUMB 1 annotation codec")
++	}
++	var h *packedHunk
++	if err := packedDecoder.Unmarshal(data, &h); err != nil || h == nil {
++		return result, errors.New("invalid CRUMB 1 annotation data")
++	}
++	result.Blocks, result.Group = h.Blocks, h.Group
++	if h.Review != nil {
++		if len(h.Review.Digest) != sha256.Size {
++			return result, errors.New("invalid CRUMB 1 patch digest")
++		}
++		result.Review = &reviewMetadata{hex.EncodeToString(h.Review.Digest), h.Review.Title, h.Review.Model, h.Review.Notice}
++	}
++	return result, nil
++}

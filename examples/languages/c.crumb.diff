@@ -1,0 +1,26 @@
+diff --git a/spacing.c b/spacing.c
+new file mode 100644
+--- /dev/null
++++ b/spacing.c
+@@ -0,0 +1,21 @@	# CRUMB 1 zW8TQspCBeREDB1OFswIQFGdWpcaXKBSXJBaV6Cik5qVYc4GES4oyc3NTU-KT8kvzUoo1SlIrgLLqCuo6CmpQpWpAtZrWixjYmSockAwqL8osKUnNU7BVSM7PyUksKE6NLy5ITE4tjs_Miy_IAbKghiFs1LQGuohpEUOEwlGXE30yztbl-TVqOTcy9OfaaxluLjoSvmTa9-Q_9399XcdYoR4CdJhCYl4K3HgFx2BnT08FiCUKmXkKYEsA
++#include <string.h>
++
++size_t normalize_spaces(char *text) {
++    size_t start = 0;
++    size_t end = strlen(text);
++    while (start < end && text[start] == ' ') {
++        ++start;
++    }
++    while (end > start && text[end - 1] == ' ') {
++        --end;
++    }
++    size_t written = 0;
++    for (size_t i = start; i < end; ++i) {
++        if (text[i] == ' ' && written > 0 && text[written - 1] == ' ') {
++            continue;
++        }
++        text[written++] = text[i];
++    }
++    text[written] = '\0';
++    return written;
++}

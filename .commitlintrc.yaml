@@ -1,0 +1,8 @@
+---
+extends:
+  - '@commitlint/config-conventional'
+
+rules:
+  # Allow subjects to begin with a capital letter, as sentences should.
+  # This is actually part of Conventional Commits that commitlint gets wrong.
+  subject-case: [0]

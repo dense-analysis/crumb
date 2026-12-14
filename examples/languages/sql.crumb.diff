@@ -1,0 +1,21 @@
+diff --git a/reorder.sql b/reorder.sql
+new file mode 100644
+--- /dev/null
++++ b/reorder.sql
+@@ -0,0 +1,16 @@	# CRUMB 1 zW8TQupCBcREDK1OFkwIQBLv6uDqHKGgpuAX5-yoUpOalZOalx5fmpVYUZBalpgBZmSXF8UmV8QVF-SmlySUaRanFqUVliSWZ-XnFmmCjWJgqbDGNKi7JT86Oz0ktLo5H1qIBNadYRwEinJoCNIWVaRFDhEJvtEjd8SeaB5foO9tbBVlrXJPpyA2_l_vd16zfL2xxHzNjhWVQan5RSmqRAswUhcS0EiA3MTk5vzSvBOh0hbR8ELcksyxVAdleAA
++WITH reserved AS (
++    SELECT product_id, SUM(quantity) AS units
++    FROM reservations
++    WHERE status = 'pending'
++      AND expires_at > CURRENT_TIMESTAMP
++    GROUP BY product_id
++), available AS (
++    SELECT p.product_id, p.reorder_point,
++           p.stock - COALESCE(r.units, 0) AS units
++    FROM products p
++    LEFT JOIN reserved r ON p.product_id = r.product_id
++)
++SELECT product_id, reorder_point - units AS quantity
++FROM available
++WHERE units < reorder_point
++ORDER BY product_id;

@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: 0BSD -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.Title}} · CRUMB</title>
+  {{if .Policy}}
+  <meta http-equiv="Content-Security-Policy" content="{{.Policy}}">
+  <style>{{.CSS}}</style>
+  {{else}}
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/review.js"></script>
+  {{end}}
+  <template id="crumb-viewer-license">
+This licence covers the CRUMB HTML template, stylesheet and browser script.
+The patch and review content retain their own terms.
+
+{{template "LICENSE"}}</template>
+</head>
+<body>
+  <header class="topbar">
+    <div class="identity">
+      <a class="brand" href="{{if .Policy}}#review{{else}}/{{end}}" aria-label="CRUMB review home">
+        <span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span>CRUMB</span>
+      </a>
+      <span class="brand-description">Code Review Using Model Briefs</span>
+    </div>
+    {{if .Files}}
+    <div role="search" aria-label="Find in diff" class="search" hidden>
+      <span class="magnifier" aria-hidden="true"></span>
+      <input id="find" type="search" placeholder="Find in diff" aria-label="Find in all files" autocomplete="off" spellcheck="false">
+      <button type="button" class="clear" id="clear-find" aria-label="Clear search" title="Clear search (Esc)">×</button>
+      <kbd>/</kbd>
+      <output for="find" aria-live="polite"></output>
+      <button type="button" id="prev" aria-label="Previous match" title="Previous match (Shift + Enter)" disabled>↑</button>
+      <button type="button" id="next" aria-label="Next match" title="Next match (Enter)" disabled>↓</button>
+    </div>
+    {{end}}
+    {{if not .Policy}}<div class="resources">
+      <a href="/raw.diff" target="_blank" rel="noopener">Raw diff <span aria-hidden="true">↗</span></a>
+      <a href="/review.json" target="_blank" rel="noopener">Review JSON <span aria-hidden="true">↗</span></a>
+    </div>{{end}}
+  </header>
+
+  <div class="workspace">
+    <aside class="sidebar">
+      <nav aria-label="Changed files">
+        <div class="nav-heading">
+          <h2>Changed files</h2>
+          <span class="count" aria-live="polite">{{len .Files}}</span>
+        </div>
+        {{if .Files}}
+        <div role="search" aria-label="Changed files" class="search file-search" hidden>
+          <span class="magnifier" aria-hidden="true"></span>
+          <input id="find-file" type="search" placeholder="Filter files" aria-label="Filter files by name or path"
+                 autocomplete="off" spellcheck="false" aria-controls="file-list">
+          <button type="button" class="clear" id="clear-file" aria-label="Clear file filter" title="Clear file filter (Esc)">×</button>
+        </div>
+        <p class="no-files" hidden>No matching files</p>
+        <ul class="file-nav" id="file-list">
+          {{template "tree" .FileTree}}
+        </ul>
+        {{end}}
+      </nav>
+    </aside>
+
+    <main id="review">
+      <div class="review-header">
+        <div class="review-title">
+          {{if .Model}}<p class="source" title="{{.Model}}"><span aria-hidden="true"></span>{{.Model}}</p>{{end}}
+          <h1>{{.Title}}</h1>
+          {{if .Files}}
+          <div class="review-stats">
+            <span>{{len .Files}} {{plural (len .Files) "file" "files"}} changed</span>
+            {{if .Briefs}}<span>{{.Briefs}} {{plural .Briefs "brief" "briefs"}}</span>{{end}}
+            <span class="totals"><span class="added" aria-label="{{.Added}} additions">+{{.Added}}</span><span class="removed" aria-label="{{.Removed}} deletions">−{{.Removed}}</span></span>
+          </div>
+          {{end}}
+        </div>
+        {{if .Files}}
+        <div class="controls" hidden>
+          <button type="button" id="toggle-files">Collapse files</button>
+          <button type="button" id="expand-all">Expand folds</button>
+          <button type="button" id="collapse-all">Collapse folds</button>
+        </div>
+        {{end}}
+      </div>
+
+      {{with .Notice}}<p class="notice">{{.}}</p>{{end}}
+
+      {{range $i, $file := .Files}}
+      {{$id := index $.FileIDs $i}}
+      <details class="file" id="file-{{$id.Key}}" data-key="{{$id.Key}}" data-diff="{{$id.Diff}}" open>
+        <summary class="file-heading">
+          <span class="chevron" aria-hidden="true"></span>
+          <span class="file-icon" aria-hidden="true"></span>
+          <span class="file-path"><span>{{.Directory}}</span>{{.Name}}</span>
+          <span class="file-counts">
+            <span class="added" aria-label="{{.Added}} additions">+{{.Added}}</span>
+            <span class="removed" aria-label="{{.Removed}} deletions">−{{.Removed}}</span>
+          </span>
+        </summary>
+        {{$sections := sections $file}}
+        <div class="diff">
+          {{/* With scripting enabled this is a single inert text node per file. */}}
+          <noscript>
+            {{with .Metadata}}<pre>{{.}}</pre>{{end}}
+            {{$lastHeader := ""}}
+            {{range $sections}}
+              {{if .Segments}}
+                {{$header := (index .Segments 0).Header}}
+                {{if and $header (ne $header $lastHeader)}}<div class="diff-heading">{{$header}}</div>{{end}}
+                {{$lastHeader = $header}}
+              {{end}}
+              {{if .IsBrief}}
+              <details class="collapsible inline-fold">
+                <summary class="line fold-line">
+                  <span class="fold-gutter"><span class="chevron"></span></span>
+                  <span class="marker fold-marker">{{if .Focus}}!{{else}}~{{end}}</span>
+                  <code class="replacement">{{if .Replacement}}{{preview $file.Path .Replacement}}{{else}}{{.Label}}{{end}}</code>
+                  <span class="fold-open">Collapse</span>
+                </summary>
+              {{end}}
+              {{range .Segments}}
+                {{if ne .Header $lastHeader}}<div class="diff-heading">{{.Header}}</div>{{end}}
+                {{$lastHeader = .Header}}
+                <pre>{{range .Lines}}{{.Kind}}{{.Text}}
+{{if .NoNewline}}\ No newline at end of file
+{{end}}{{end}}</pre>
+              {{end}}
+              {{if .IsBrief}}</details>{{end}}
+            {{end}}
+          </noscript>
+          <script type="application/json">{{rows $file $sections}}</script>
+        </div>
+      </details>
+      {{else}}
+      <div class="empty">
+        <h2>No changes to review</h2>
+        <p>The selected diff is empty.</p>
+      </div>
+      {{end}}
+    </main>
+  </div>
+  {{if .Policy}}<script>{{.Script}}</script>{{end}}
+</body>
+</html>
+{{define "tree"}}
+  {{range .}}
+  <li>
+    {{if .Children}}
+    <details class="folder" open>
+      <summary title="{{.Path}}">
+        <span class="chevron" aria-hidden="true"></span>
+        <span class="folder-icon" aria-hidden="true"></span>
+        <span class="nav-path">{{.Name}}</span>
+      </summary>
+      <ul>{{template "tree" .Children}}</ul>
+    </details>
+    {{else}}
+    <a href="#file-{{.Key}}" title="{{.Path}}" {{if .Current}}aria-current="location"{{end}}>
+      <span class="file-icon" aria-hidden="true"></span>
+      <span class="nav-path">{{.Name}}</span>
+      <span class="hits" hidden></span>
+    </a>
+    {{end}}
+  </li>
+  {{end}}
+{{end}}

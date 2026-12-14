@@ -1,0 +1,102 @@
+# CRUMB - Code Review Using Model Briefs
+
+<p align="center">
+  <img src="docs/crumb.svg" width="208" alt="CRUMB">
+</p>
+
+**CRUMB** is an open source AI code review tool for large Git diffs and
+pull requests. A **model brief** is a short preview that a language model
+writes to summarise a block of changes. For example, CRUMB can fold a loop
+into a single descriptive function call. Expand the brief in your terminal
+or browser to see the exact lines added and removed.
+
+## Install CRUMB
+
+With Go 1.27.5 or later, run this from the CRUMB checkout. Make sure Go's
+binary directory is on your `PATH`.
+
+```sh
+go install ./cmd/crumb ./cmd/crumb-viewer
+```
+
+## Choose a model
+
+Switch to the Git repository you want to review. For OpenAI, replace
+`your-model-id` with a model you have access to and save your API key
+in the OS keyring.
+
+```sh
+export CRUMB_MODEL=your-model-id
+crumb credentials set
+```
+
+CRUMB also reads `CRUMB_API_KEY` from the environment or a local
+[`.env` file](docs/models.md#local-env-file). Prefer the OS keyring for API
+keys. It keeps them out of plaintext files and ties each key to its API
+endpoint.
+
+For a local LLM or another OpenAI-compatible provider, see
+[model setup](docs/models.md#choose-a-provider).
+
+## Review staged changes
+
+To review AI-generated code before you commit, stage the changes you want to
+inspect. Run `crumb` to generate a CRUMB diff, then open it in the terminal
+with `crumb-viewer`.
+
+```sh
+crumb -staged -o review.crumb.diff
+crumb-viewer review.crumb.diff
+```
+
+Press `]` to jump to the next preview, **Enter** to expand or collapse it,
+`/` to search the full diff and `q` to quit.
+
+After staging more edits, rerun `crumb` with the same output path to
+[reuse unchanged folds](docs/generating-reviews.md#update-a-review).
+
+## Review a pull request locally
+
+Check out the branch for a GitHub pull request or GitLab merge request.
+If it targets `main`, use `main...HEAD` to review changes since the two
+branches diverged. Open the URL printed by `crumb-viewer` in your browser.
+
+```sh
+crumb -o pr.crumb.diff main...HEAD
+crumb-viewer -web pr.crumb.diff
+```
+
+Whenever changes are made since a review, running `crumb` with `-o` again
+will read the output file back again and use it to only spend tokens
+compressing blocks to smaller and easy to review pieces where there are new
+changes.
+
+## Share a review
+
+Anyone with `crumb-viewer` can open a `.crumb.diff` file offline without an
+API key. For someone without CRUMB, export a standalone HTML page.
+
+```sh
+crumb-viewer -html review.crumb.diff > review.html
+```
+
+**Both files contain the full diff**, including everything that's folded.
+
+## CRUMB diff format
+
+A `.crumb.diff` file is a
+[unified diff](https://www.gnu.org/software/diffutils/manual/html_node/Detailed-Unified.html).
+[`# CRUMB 1` annotations](docs/artifact-format.md) at the end of hunk headers
+tell the viewer which lines to fold and what to show in their place.
+Ordinary patch tools can apply the diff directly.
+
+## Learn more
+
+- [Use the Git diff viewer in the terminal or browser](docs/viewers.md)
+- [See what CRUMB folds and what it leaves open](docs/folding.md)
+- [Configure models and credentials](docs/models.md)
+- [Review a Git branch or patch file](docs/generating-reviews.md#choose-the-input)
+- [Automate Git diff summaries in CI](docs/generating-reviews.md#publish-from-ci)
+- [Compare models and track review quality](docs/evaluation.md)
+- [Run the tests](docs/testing.md)
+- [Build a compact release](docs/testing.md#build-a-compact-release)

@@ -1,0 +1,18 @@
+diff --git a/samples.R b/samples.R
+new file mode 100644
+--- /dev/null
++++ b/samples.R
+@@ -0,0 +1,13 @@	# CRUMB 1 zPY6xCoJQFECf2tw33C0Fg7YIXMKlqaGp7SF6swd6laeZtNfUR6S_EBGu9Qv9Q7W3tCWZbWc655RsWzClZB01twAWIkhRogdWv2YSKXJB3A2iBD0uHfJRl-h4gvzEhCBaozRhFccojYJpJdPUfATgIv0lDfOIeIiecIjHEhOUWW3g5ISY6G2yNqhqyeaQ7-j2OlX38fUhtWxjv6tpuB8ceiI9Dq3uc6LkxgwuZ7C_6t8mtFsQEaRLhCb3AQ
++center_readings <- function(readings, lower, upper) {
++  in_range <- is.finite(readings) &
++    readings >= lower &
++    readings <= upper
++  filtered <- readings[in_range]
++  if (length(filtered) == 0) {
++    return(numeric(0))
++  }
++  middle <- median(filtered)
++  centered <- filtered - middle
++  names(centered) <- names(filtered)
++  return(centered)
++}

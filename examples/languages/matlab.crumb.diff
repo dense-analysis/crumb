@@ -1,0 +1,19 @@
+diff --git a/unitPeak.m b/unitPeak.m
+new file mode 100644
+--- /dev/null
++++ b/unitPeak.m
+@@ -0,0 +1,14 @@	# CRUMB 1 zW8TQspCBcREDG1OFsQIQJKfmlaQWpaYo2EKZbpl5mSWpjnkpUalF-Z55ZYk5mSkaxYm5BTmpxZrWYI26II3FyYk5YG1ghl9-XhVQfUBqYnZIvn9eqgbMXE1roHVMixgiFB46rw_dxeOZwRDwt8Gfdc3LMKlNT1Za7DhTa_fspn2M4yHGClNnsCaFNLATFIoz0_MScxSgdisk5qVA7FIoyVdIVCgFqlEoANoHAA
++function scaled = unitPeak(samples)
++    valid = isfinite(samples);
++    centered = zeros(size(samples));
++    if any(valid(:))
++        baseline = mean(samples(valid));
++        centered(valid) = samples(valid) - baseline;
++    end
++    peak = max(abs(centered(:)));
++    if isempty(peak) || peak == 0
++        scaled = centered;
++    else
++        scaled = centered ./ peak;
++    end
++end

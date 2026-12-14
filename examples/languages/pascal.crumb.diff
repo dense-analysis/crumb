@@ -1,0 +1,24 @@
+diff --git a/Initials.pas b/Initials.pas
+new file mode 100644
+--- /dev/null
++++ b/Initials.pas
+@@ -0,0 +1,19 @@	# CRUMB 1 zW8TQspCBbREDG1OFoYKCc05qYp6Cla1CaEFBalFyYnGqY16Kb2KBc35eSVF-TnFIfnBBYnJqsYZPZl6qpvUiBlamCi0FBZ_UkpLUomKQRrfMouISCN8_zTUxOSM8vyhFA2yupvVCBiamRQwRChbSx5MUpTY8tPiz3ePxq8c57VKJn9rvHrty5tmhUJ5_E0UZK3QDijLzShRKYc5QyMzLLMlMzClWSCvKz1VIVMgBOkAhP00hLzE3tRgA
++program Initials;
++var
++  Line, Clean, Letters: string;
++  I: Integer;
++begin
++  ReadLn(Line);
++  Clean := '';
++  for I := 1 to Length(Line) do
++    if Line[I] <= ' ' then
++      Clean := Clean + ' '
++    else
++      Clean := Clean + UpCase(Line[I]);
++  Letters := '';
++  for I := 1 to Length(Clean) do
++    if Clean[I] <> ' ' then
++      if (I = 1) or (Clean[I - 1] = ' ') then
++        Letters := Letters + Clean[I];
++  WriteLn(Letters);
++end.

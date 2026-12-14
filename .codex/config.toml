@@ -2,8 +2,20 @@
 #
 # Command safety policy lives in .codex/rules/git-state.rules.
 
+default_permissions = "crumb"
+
+[permissions.crumb]
+extends = ":workspace"
+
+[permissions.crumb.filesystem]
+glob_scan_max_depth = 16
+
+[permissions.crumb.filesystem.":workspace_roots"]
+".env" = "deny"
+"**/.env" = "deny"
+
 [[hooks.Stop]]
 [[hooks.Stop.hooks]]
 type = "command"
-command = "cat >> .codex/stop-trigger"
+command = "touch .codex/stop-trigger"
 timeout = 1

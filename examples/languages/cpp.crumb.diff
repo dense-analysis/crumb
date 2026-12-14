@@ -1,0 +1,24 @@
+diff --git a/duplicates.cpp b/duplicates.cpp
+new file mode 100644
+--- /dev/null
++++ b/duplicates.cpp
+@@ -0,0 +1,19 @@	# CRUMB 1 zW8TQspCBdREDG1OFjgIQJJaW5Csk55fmlRQr2EIYfvl5qbkFJZV-ibmpxRp5IFLTGqzDAq6jKLUgNbEkNQWopzi_CMjwTq0sDs8syXAGmeCYlF-WqgExVUfBUNN6IQMT0yKGCIWfPbmnJ6jmNzB7nhTWP_W74e8NjejH66w-e9yZ3H42qjqJsULXJ7O4BGF8HtQtCmBnKGTmKeSkVmQmJ-Yo5BelpBYBAA
++#include <map>
++#include <string>
++#include <vector>
++
++std::vector<std::string> duplicates(const std::vector<std::string>& names) {
++    std::map<std::string, std::size_t> counts;
++    for (const auto& name : names) {
++        if (!name.empty()) {
++            ++counts[name];
++        }
++    }
++    std::vector<std::string> repeated;
++    for (const auto& entry : counts) {
++        if (entry.second > 1) {
++            repeated.push_back(entry.first);
++        }
++    }
++    return repeated;
++}

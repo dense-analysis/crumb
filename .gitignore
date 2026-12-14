@@ -1,1 +1,22 @@
 /.codex/stop-trigger
+.env
+/.ignored
+
+# Go binaries built from the repository root or a command directory
+/bin
+/build
+/crumb
+/crumb-eval
+/crumb-viewer
+/cmd/crumb/crumb
+/cmd/crumb-eval/crumb-eval
+/cmd/crumb-viewer/crumb-viewer
+/tools/build/build
+*.exe
+*.exe~
+*.test
+
+# Local reviews and screenshots
+/*.diff
+/*.png
+/*.jpg

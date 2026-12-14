@@ -1,0 +1,33 @@
+diff --git a/scratch/counter/blocks.json b/scratch/counter/blocks.json
+new file mode 100644
+--- /dev/null
++++ b/scratch/counter/blocks.json
+@@ -0,0 +1,28 @@	# CRUMB 1 zW8TQspCBcREDL1OFl4KCUnFJYlGJkpVCtVJ-HpBSSi9KTc1TSMtJTFfSAcqmQuSS80vzQCyDWqBgXmoFiK2UmZdclJqbCpSo1QGbZ66ALAjWl5GYl56KYoQhyIjixEqQCRCxWqB7mBYxRCikulZcXB5cdOT-vQbRFbnBrXfcQrdNEpezPrYj7oNgvOAhxgrD4OSixJLkDIVD2xU8YTYpJCqADUotUkjMS1EozsgvV8gsKVYoS8wpTQUA
++{
++  "start": {
++    "opcode": "event_whenflagclicked",
++    "next": "reset", "parent": null,
++    "inputs": {}, "fields": {},
++    "shadow": false, "topLevel": true, "x": 32, "y": 24
++  },
++  "reset": {
++    "opcode": "data_setvariableto",
++    "next": "increment", "parent": "start",
++    "inputs": {"VALUE": [1, [4, "0"]]},
++    "fields": {"VARIABLE": ["count", "count-id"]},
++    "shadow": false, "topLevel": false
++  },
++  "increment": {
++    "opcode": "data_changevariableby",
++    "next": "say", "parent": "reset",
++    "inputs": {"VALUE": [1, [4, "1"]]},
++    "fields": {"VARIABLE": ["count", "count-id"]},
++    "shadow": false, "topLevel": false
++  },
++  "say": {
++    "opcode": "looks_say",
++    "next": null, "parent": "increment",
++    "inputs": {"MESSAGE": [3, [12, "count", "count-id"], [10, ""]]},
++    "fields": {}, "shadow": false, "topLevel": false
++  }
++}

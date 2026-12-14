@@ -1,0 +1,29 @@
+diff --git a/restock.ts b/restock.ts
+new file mode 100644
+--- /dev/null
++++ b/restock.ts
+@@ -0,0 +1,24 @@	# CRUMB 1 zW8TQspCBcxEDG1OFnoJCcn5ecYlCUWpxalFZaoqCrUJxaa5jcklmWapHfk5KsVNlcHapRgaIqWm9iIGdqcIKpie_KCW1qBioA8wIzsgvKklLzMkpDskPSSxKTy3RyCxJzS3WgZutab2QgYlpEUOEQqkpt2OSTYjCBW-2SkembxN4MqQNYq9H3PE8HZjgGnSskLHCMqSyIDU4uSizoETh0HaF4NKkkqLEZJg7E0sygS5QSEpNyy9KhVifmZeuUFySn5wNAA
++type Item = {
++  sku: string;
++  onHand: number;
++  target: number;
++};
++
++type Hold = { sku: string; units: number; active: boolean };
++
++export function restock(items: Item[], holds: Hold[]) {
++  const reserved = new Map<string, number>();
++  for (const hold of holds) {
++    if (!hold.active) continue;
++    const total = reserved.get(hold.sku) ?? 0;
++    reserved.set(hold.sku, total + hold.units);
++  }
++  const orders = [];
++  for (const item of items) {
++    const available = item.onHand - (reserved.get(item.sku) ?? 0);
++    if (available < item.target) {
++      orders.push({ sku: item.sku, units: item.target - available });
++    }
++  }
++  return orders;
++}

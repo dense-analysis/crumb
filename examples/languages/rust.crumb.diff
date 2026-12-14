@@ -1,0 +1,25 @@
+diff --git a/ports.rs b/ports.rs
+new file mode 100644
+--- /dev/null
++++ b/ports.rs
+@@ -0,0 +1,20 @@	# CRUMB 1 zW8TQspCBeREDB1OFngIQ5KSWKBTkF5UUK9gqFCQWFafG5-XnVaUW5ceXGprFJxeXaWTmFZSWaNpbL2JgZ6rQhekpzcssLE0FakpJTSktiM_Miweri88vSkkt0gCbqGm9kIGJaRFDhELTIWG9j-UXiy3_zrP8LuT_mEX8cPk3C7POA9KeLBWLfnxnrDAMANmtALUb6qLEvBSF7NTUAoWSjFSFtMyi4hKF_OTk0qKi1LzkVAA
++use std::collections::HashSet;
++
++pub fn parse_ports(input: &str) -> Option<Vec<u16>> {
++    let mut ports = Vec::new();
++    for field in input.split(',') {
++        let port = field.trim().parse::<u16>().ok()?;
++        if port == 0 {
++            return None;
++        }
++        ports.push(port);
++    }
++    let mut seen = HashSet::new();
++    let mut unique = Vec::new();
++    for port in ports {
++        if seen.insert(port) {
++            unique.push(port);
++        }
++    }
++    Some(unique)
++}

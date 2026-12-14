@@ -1,0 +1,25 @@
+diff --git a/expenses.pl b/expenses.pl
+new file mode 100644
+--- /dev/null
++++ b/expenses.pl
+@@ -0,0 +1,20 @@	# CRUMB 1 zW8TQspCBdREDG1OFhQIQ5FYqOCQmJ6cWlKSmKNgqFOQXZ5ZklqXG5-XnleVnpsSnVhSk5hWnFmuowFia1osYWJkqbKC6VUvySxJzioF6i0tz45NT80qK45Mq45MTS1LT84sqNWLgxusoqOeXZKQWqWtaL2RgYVrEEKHwXnNX4AOO5reb3SIsbut8u_F41YtNK5f9W9l2PJRfu3_bfsYK7YDUohyFQ9sVQkDWwN2nAHONQlKlAswuAA
++use strict;
++use warnings;
++
++sub totals_by_category {
++    my ($expenses) = @_;
++    my @accepted;
++    for my $expense (@$expenses) {
++        next if $expense->{void};
++        next if $expense->{cents} <= 0;
++        push @accepted, $expense;
++    }
++    my %totals;
++    for my $expense (@accepted) {
++        my $category = $expense->{category} // 'other';
++        $totals{$category} += $expense->{cents};
++    }
++    return \%totals;
++}
++
++1;

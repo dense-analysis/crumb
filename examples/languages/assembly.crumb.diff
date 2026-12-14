@@ -1,0 +1,21 @@
+diff --git a/gray.s b/gray.s
+new file mode 100644
+--- /dev/null
++++ b/gray.s
+@@ -0,0 +1,16 @@	# CRUMB 1 zW8TQspCBZREDG1OFjAIQJCfm5Cgk5yTmFsSnpmTGl-THl1rEpyZWLGJgZaqQg6tIL0qsBAmDFBSlJxmZgDgLGRiZFjFEKOhPWMGim8X99Mflkx-83ZgEPV9Zzjs6UadTpPZfzJOsPYaMFbbOIBsUEhWKM9PzUlMUMvNKUvOKM0sqFRLzUhSKUgtyMpMTS1IVMksUEpOL8ouLFYLcnRSSMxLz8lJzigE
++.intel_syntax noprefix
++.text
++.globl gray_to_rgb
++gray_to_rgb:
++    xor eax, eax
++    test edi, edi
++    cmovg eax, edi
++    mov ecx, 255
++    cmp eax, ecx
++    cmovg eax, ecx
++    mov ecx, eax
++    shl ecx, 8
++    or eax, ecx
++    shl ecx, 8
++    or eax, ecx
++    ret

@@ -1,0 +1,27 @@
+diff --git a/Search.tsx b/Search.tsx
+--- a/Search.tsx
++++ b/Search.tsx
+@@ -1,5 +1,11 @@	# CRUMB 1 zWsTQtIiBlanCSkEhOT-vuEQhurA0tahSR6E4tSQQwipJLcqNVbBVKC1OdUlNSy0qSk0JTk0sSs4ISS3K1dC0XsTAwVRhCtNflF9erGCrUFqc6puam59ZlZril5ib6paZU5JapFFQlJ-VmlxSDDFU05ppMUOEwo61D7z4s-L8yry1uw4FW1xbYPHRh5fJ9nqLgNW5YyzX2RmzAjILUlMUUjLT0pjSUysScwtyUgEDAA
+ export function Search({ projects }) {
+-  const [query, setQuery] = useState("");
++  const [query, setQuery] = useState("");
++  const deferred = useDeferredValue(query);
++  const term = deferred.trim().toLowerCase();
+-  const rows = projects.filter(project => project.name.includes(query));
++  const rows = useMemo(() => {
++    return projects.filter(project =>
++      project.name.toLowerCase().includes(term)
++    );
++  }, [projects, term]);
+   return <List rows={rows} query={query} onSearch={setQuery} />;
+ }
+diff --git a/guide.md b/guide.md
+--- a/guide.md
++++ b/guide.md
+@@ -1,3 +1,5 @@	# CRUMB 1 boQCBogAGAXhCU2VhcmNoIGlnbm9yZXMgY2FzZSBhbmQgb3V0ZXIgc3BhY2VzLiBSZXN1bHRzIG1heSBsYWcgYXMgeW91IHR5cGUu
+ ## Search
+ 
+-Enter a project name to filter the list.
++Filter projects by entering part of a name. Uppercase and lowercase
++letters match, and spaces at the start and end are ignored. While
++you type, the list may briefly show the previous results.

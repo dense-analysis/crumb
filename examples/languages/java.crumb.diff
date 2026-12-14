@@ -1,0 +1,38 @@
+diff --git a/TagIndex.java b/TagIndex.java
+new file mode 100644
+--- /dev/null
++++ b/TagIndex.java
+@@ -0,0 +1,33 @@	# CRUMB 1 zW8TQtpCBaxEDO1OFtwIU-GQWl9gElxRl5qXbKZQkphcr2CoAebm5qSl--XmpuQUllT755alFyYnFqc7FZRo5mXmpOgo--cmJOal6Qf7-IZrWixhYmCq0YAYm55fmlbgmJmf4JyeXFhWl5iWnaoDFinXA5mtaL2RgXsTAxlThiNUNRanFpTklQFcU5xeVpKaEALU4lvikJhaXwI3JzczLzC3NBZvEtIghQsE1uKrfRZPLYs6R2WzzeHqPLZll3JJRO60yheM25469M3oYK2ydQXohHizPLMnILy1RAHlJITEvRSEHaL9CWlFqYWkqTE1iTkFGYlJqSSbQnzmVAA
++import java.util.ArrayList;
++import java.util.List;
++import java.util.Locale;
++import java.util.Map;
++import java.util.TreeMap;
++
++public final class TagIndex {
++    private final Map<String, Integer> counts = new TreeMap<>();
++
++    public void add(String line) {
++        List<String> tags = new ArrayList<>();
++        for (String part : line.split(",")) {
++            String key = part.trim().toLowerCase(Locale.ROOT);
++            if (!key.isEmpty()) {
++                tags.add(key);
++            }
++        }
++        for (String tag : tags) {
++            int previous = counts.getOrDefault(tag, 0);
++            counts.put(tag, previous + 1);
++        }
++    }
++
++    public List<String> frequent(int minimum) {
++        List<String> result = new ArrayList<>();
++        for (Map.Entry<String, Integer> entry : counts.entrySet()) {
++            if (entry.getValue() >= minimum) {
++                result.add(entry.getKey());
++            }
++        }
++        return result;
++    }
++}

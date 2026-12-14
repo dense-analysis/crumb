@@ -1,0 +1,59 @@
+diff --git a/src/components/ProjectDashboard.tsx b/src/components/ProjectDashboard.tsx
+--- a/src/components/ProjectDashboard.tsx
++++ b/src/components/ProjectDashboard.tsx
+@@ -1,3 +1,3 @@
+-import { useState } from "react";
++import { useDeferredValue, useMemo, useState } from "react";
+ import { useProjects } from "../hooks/useProjects";
+ import { ProjectList } from "./ProjectList";
+@@ -17,6 +17,14 @@ export function ProjectDashboard() {
+   const { projects, loading } = useProjects();
+   const [query, setQuery] = useState("");
+-  const visibleProjects = projects.filter((project) => project.name.includes(query));
++  const [showArchived, setShowArchived] = useState(false);
++  const deferredQuery = useDeferredValue(query);
++
++  const visibleProjects = useMemo(() => {
++    const term = deferredQuery.trim().toLowerCase();
++    return projects
++      .filter((project) => showArchived || !project.archived)
++      .filter((project) => project.name.toLowerCase().includes(term));
++  }, [projects, deferredQuery, showArchived]);
+ 
+   if (loading) return <LoadingState />;
+ 
+@@ -32,5 +40,13 @@ export function ProjectDashboard() {
+           onChange={(event) => setQuery(event.target.value)}
+           placeholder="Search projects"
+         />
++        <label className="archive-toggle">
++          <input
++            type="checkbox"
++            checked={showArchived}
++            onChange={(event) => setShowArchived(event.target.checked)}
++          />
++          Show archived
++        </label>
+       </div>
+       <ProjectList projects={visibleProjects} />
+diff --git a/docs/dashboard.md b/docs/dashboard.md
+--- a/docs/dashboard.md
++++ b/docs/dashboard.md
+@@ -7,8 +7,14 @@ # Project dashboard
+ ## Finding a project
+ 
+-Type a project name in the search box to narrow the list.
+-Archived projects are included in the results.
++Use the search box to find projects by name. Matching ignores case and spaces
++at the start or end of your search.
++
++Archived projects are hidden by default. Select **Show archived** to include
++them in the list and in search results.
+ 
+ ## Project totals
+ 
+-The count above the list shows the number of projects.
++The count above the list reflects the current filters. It may update a moment
++after you type, as the dashboard keeps the search field responsive while it
++updates the list.
++

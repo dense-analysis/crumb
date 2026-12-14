@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="420" height="420" viewBox="0 0 420 420"
+     role="img" aria-labelledby="title description">
+  <title id="title">CRUMB</title>
+  <desc id="description">A bite out of a chocolate cookie scatters three crumbs above the lettering. A red minus and a green plus mark the changes.</desc>
+  <defs>
+    <linearGradient id="crust" x2="0" y2="1">
+      <stop stop-color="#ffdda1"/>
+      <stop offset=".58" stop-color="#f0ad5b"/>
+      <stop offset="1" stop-color="#cc723c"/>
+    </linearGradient>
+    <radialGradient id="cocoa" cx=".34" cy=".25" r=".8">
+      <stop stop-color="#ac582e"/>
+      <stop offset=".67" stop-color="#8e4125"/>
+      <stop offset="1" stop-color="#71311f"/>
+    </radialGradient>
+    <path id="cookie" d="M274 32Q265 62 298 71C289 95 306 116 332 111
+      C330 141 364 160 388 145Q400 172 397 205Q402 225 390 256
+      Q388 278 367 306Q358 329 322 350Q298 374 255 381
+      Q234 391 199 387Q162 389 137 374Q110 368 83 341
+      Q60 326 47 297Q32 281 29 254Q18 226 23 198Q19 173 36 136
+      Q41 113 68 86Q86 59 120 47Q143 29 177 27Q219 13 274 32Z"/>
+    <filter id="grain" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency=".51" numOctaves="3" seed="16"/>
+      <feColorMatrix type="saturate" values="0"/>
+      <feComposite in2="SourceGraphic" operator="in"/>
+    </filter>
+  </defs>
+
+  <!-- The baked edge and the three loose crumbs -->
+  <use href="#cookie" y="11" fill="#53291f"/>
+  <use href="#cookie" y="6" fill="#b15c2d"/>
+  <use href="#cookie" fill="url(#crust)" stroke="#642e1b" stroke-width="3"/>
+  <g stroke="#632c1e" stroke-width="3" stroke-linejoin="round">
+    <path fill="#df8841" d="M306 32l9-11 14 6-2 13-13 4Z"/>
+    <path fill="#ca7338" d="M351 68l16-14 20 7 2 17-15 17-20-5Z"/>
+    <path fill="#eaa14c" d="M359 116l8-4 7 7-5 9-10-3Z"/>
+  </g>
+  <path fill="#ffdd93" d="M308 32l8-9 11 5-12 1-5 6Zm45 37 15-13 17 6-17 2-11 15Z"/>
+  <path fill="#74331d" d="M371 76l9-6 4 7-10 11-6-4Z"/>
+
+  <path fill="url(#cocoa)" d="M262 39Q260 65 286 78Q282 117 323 122
+    Q339 161 381 158Q395 214 377 262Q363 307 312 345
+    Q259 384 192 376C131 369 86 342 58 290Q31 241 34 195
+    Q37 140 72 99Q106 56 166 41Q209 28 262 39Z"/>
+  <path fill="#fff1c5" d="M44 159Q61 92 130 57Q72 94 50 161L46 177Q41 176 44 159Z
+    M145 51Q188 30 244 36Q198 34 148 55Z"/>
+  <path fill="#622918" d="M44 251Q85 364 194 370Q309 377 367 283
+    Q315 383 194 378Q79 371 44 251Z"/>
+
+  <path fill="#6e2e1c" d="M74 97l14-2 5-8 13 3-12 1-4 7-20 5Z
+    M191 36l5 12-5 9 2-10-7-10ZM325 122l-13-2-11 6-8-6 9 2 7-6 12 1Z
+    M389 209l-11 12 2 9-13 9 9-11-3-8 16-17Z
+    M270 368l-9-12-10-1-3-9 6 6h10l10 14Z
+    M40 261l12-3 5-11 11 1-9 2-5 12-12 3Z"/>
+  <g fill="#f7af59">
+    <circle cx="105" cy="119" r="2.5"/>
+    <circle cx="159" cy="89" r="2"/>
+    <circle cx="194" cy="99" r="3"/>
+    <circle cx="222" cy="135" r="2"/>
+    <circle cx="251" cy="86" r="2.5"/>
+    <circle cx="121" cy="282" r="2"/>
+    <circle cx="143" cy="289" r="3"/>
+    <circle cx="180" cy="321" r="2"/>
+    <circle cx="237" cy="336" r="2"/>
+    <circle cx="270" cy="305" r="3"/>
+    <circle cx="332" cy="294" r="2"/>
+  </g>
+
+  <!-- Chocolate pieces and toasted flecks -->
+  <g fill="#4b231d">
+    <path d="M110 103l19-18 23 6 4 21-12 15-26-4Z"/>
+    <path d="M209 63l10-11 19 3 6 17-18 14-15-8Z"/>
+    <path d="M249 129l6-20 17-5 14 14-8 20-21 1Z"/>
+    <path d="M80 275l16-7 20 15-3 19-16 5-16-14Z"/>
+    <path d="M282 294l19-21 24 4 2 23-15 14-25-5Z"/>
+    <path d="M190 342l23-12 17 11-6 19-23-2Z"/>
+  </g>
+  <path fill="#713420" d="M113 103l17-15 19 5-13 12ZM212 64l8-9 15 3-11 9Z
+    M253 126l5-15 13-4-5 14ZM83 277l13-6 16 12-18-1Z
+    M286 294l16-18 20 3-14 12ZM194 342l19-9 13 8-18 5Z"/>
+  <path fill="#f4b65f" d="M76 130l10-10 8 6-3 10-12 1ZM169 72l10-7 5 8-9 7Z
+    M194 120l12-10 13 6-3 12-17 2ZM141 309l11-4 8 11-10 8-10-4Z
+    M256 332l9-9 9 5-1 8-13 3ZM341 279l7-10 9 4-8 11Z"/>
+  <path fill="#59271a" d="M166 134l6-9 8 4-3 9-11 1ZM173 102l4-5 6 5-7 4Z
+    M233 97l6-5 6 6-4 6ZM98 142l5-4 4 6-6 4ZM120 310l7-7 6 5-4 7Z
+    M262 285l7-5 5 5-6 7ZM169 336l5-5 6 7-6 4ZM302 143l3-8 8 4-2 5Z"/>
+
+  <!-- Hand lettering follows the curve of the biscuit -->
+  <defs>
+    <g id="letters" fill-rule="evenodd">
+      <path d="M109 185l-15-2v-9q0-8-7-9-8-2-8 7v46q0 10 8 11 7 2 7-7v-12l15 2v14
+        q0 21-23 17-23-4-23-27v-47q0-23 24-18 22 4 22 25Z"/>
+      <path d="M121 157l24 3q21 2 21 23v10q0 14-11 18l14 42-17-2-12-38-4-1v38l-15-2Z
+        M136 173v26l7 1q8 1 8-8v-9q0-8-8-9Z"/>
+      <path d="M178 162l16 1v70q0 9 8 9t8-9v-70h16v71q0 22-24 22t-24-23Z"/>
+      <path d="M238 163l18-1 12 45 11-47 18-2v91l-15 2v-54l-11 41-7 1-12-40v55l-14 1Z"/>
+      <path d="M309 157l23-4q22-4 22 17v10q0 12-10 16 12 1 12 15v9q0 21-23 24l-24 4Z
+        M324 168v24l7-1q8-1 8-10v-8q0-8-8-6Z
+        M324 205v27l8-1q8-2 8-10v-10q0-9-9-7Z"/>
+      <path d="M64 251Q210 279 355 251Q210 288 64 251Z"/>
+    </g>
+  </defs>
+  <use href="#letters" y="4" fill="#53231b"/>
+  <use href="#letters" fill="#fff0c9"/>
+
+  <!-- Removed and added lines -->
+  <g stroke="#56251b" stroke-width="3" stroke-linejoin="round">
+    <path fill="#f97c5a" d="M167 294h34v13h-34Z"/>
+    <path fill="#76d99b" d="M226 283h13v11h11v13h-11v11h-13v-11h-11v-13h11Z"/>
+  </g>
+  <use href="#cookie" filter="url(#grain)" opacity=".25"/>
+</svg>

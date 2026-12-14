@@ -1,0 +1,65 @@
+version: "2"
+
+linters:
+  default: standard
+  enable:
+    - asasalint
+    - bidichk
+    - bodyclose
+    - cyclop
+    - durationcheck
+    - gocheckcompilerdirectives
+    - gosec
+    - loggercheck
+    - makezero
+    - nilerr
+    - nilnesserr
+    - rowserrcheck
+    - sqlclosecheck
+    - tparallel
+    - wastedassign
+  settings:
+    cyclop:
+      max-complexity: 10
+    errcheck:
+      # Best-effort cleanup and writes with no way to report an error.
+      exclude-functions:
+        - (*github.com/coder/websocket.Conn).CloseNow
+        - (io.ReadCloser).Close
+        - (net.Listener).Close
+        - (*net/http.Server).Close
+        - io.WriteString(fmt.State)
+        - (net/http.ResponseWriter).Write
+        - github.com/dense-analysis/crumb/internal/review.WriteJSON(net/http.ResponseWriter)
+    govet:
+      enable: [atomicalign, deepequalerrors, nilness, reflectvaluecompare, sortslice, unusedwrite]
+    staticcheck:
+      checks: ["SA*"]
+    gosec:
+      severity: high
+      confidence: high
+      excludes: [G104] # errcheck handles unchecked errors.
+  exclusions:
+    rules:
+      # CLI usage, status messages and read-only file cleanup.
+      - linters: [errcheck]
+        path: ^cmd/
+        source: 'fmt\.Fprint(f|ln)\((flag\.CommandLine\.Output\(\)|output),'
+      - linters: [errcheck]
+        path: ^cmd/crumb/dotenv\.go$
+        source: 'defer file\.Close\('
+      - linters: [errcheck]
+        path: _test\.go$
+        source: 'json\.NewEncoder\(w\)\.Encode\('
+      # The test reads fixed fixture names from a user-selected directory.
+      - linters: [gosec]
+        path: ^cmd/crumb/public_pr_test\.go$
+        text: 'G703:'
+        source: 'os\.ReadFile\(filepath\.Join\(dir, tc\.id'
+      # The WebSocket client owns the handshake response body.
+      - linters: [bodyclose]
+        source: 'websocket\.Dial\('
+      # Patch fragments lack the type information needed to replace ast.Object.
+      - linters: [staticcheck]
+        path: ^cmd/crumb/go_bindings\.go$
+        text: 'SA1019: go/ast\.Object'

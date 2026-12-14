@@ -1,0 +1,38 @@
+diff --git a/backlog.py b/backlog.py
+new file mode 100644
+--- /dev/null
++++ b/backlog.py
+@@ -0,0 +1,33 @@	# CRUMB 1 zW8TQvpCBYxEDK1OFkQIUFKTmpWTmpSvYKuQDmfGleUk5-cnZqSnxJYnF2cUaxak5aXpgpuZCBpZFDOxMFWYwrUWJeUCFQJ0ZmekZqcUl8QVFmflFmSWV8SUZQKPyc1KAghpQCyDaWZgq7GDak_NL80qKgdrBjPikyvj88rzUIpgGHYWU1LTE0pwSW6XSvMTi4sz0vNQUJaAxjEyLGCIUQtpEU-5tK9kvNdVz6bPzt48c93_Ja9ue3uuYVPLlMtNqY8YKk4DKkoz8PIVD2xUCEtNT4T4F-0YhMS8FYrEC0LG5CkmVCmDbAQ
++from collections import Counter
++
++
++class Backlog:
++    def __init__(self, tasks):
++        self.tasks = list(tasks)
++
++    def pending(self):
++        pending = []
++        for task in self.tasks:
++            if task["closed"] or task["blocked"]:
++                continue
++            pending.append(task)
++        return pending
++
++    def page(self, limit):
++        pending = self.pending()
++        ranked = sorted(
++            pending,
++            key=lambda task: (
++                -task["priority"],
++                task["created_at"],
++            ),
++        )
++        return ranked[:max(0, limit)]
++
++    def by_owner(self):
++        pending = self.pending()
++        counts = Counter()
++        for task in pending:
++            owner = task.get("owner") or "unassigned"
++            counts[owner] += 1
++        return counts

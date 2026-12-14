@@ -1,0 +1,16 @@
+--- a/internal/usage/usage.go
++++ b/internal/usage/usage.go
+@@ -34,0 +35,13 @@	# CRUMB 1 zbM4_S8NAHMbxmEGhr0BweehQkqHBoXQQnQSlg1akYsGhuVwu9tr0Ltz9rk0pXcRN34GLZHARBEd9G74A34rgH6TQ9eHDl6fybipvyy-zzCmOgNDTxHIbYspymfb0WCgbhEi0zrGAEeSMgnWJFWSPJP3ogEI0GqCoowpH2D_AhNEwOmFlR1G71aSo66hwhGXlbfrlA80LgVQQk7mFJeM4YVEDgEPGhyKFVNRuIR5Zrfbq_HsbkB4LZetxDQAujSQSag0czIwksarPBbNaSXW9GjZ_83976VdeH2fx49X0adt_Pu53Mdq9-Lg_9e9eXnfEO49vP-Xbxuz3fJPrYh5x4yZJlMos-xoA
++// validTokens checks that token subsets fit their totals and the combined count fits in int64.
++func (t Totals) validTokens() bool {
++	return t.Cached >= 0 && t.Written >= 0 && t.Reasoning >= 0 &&
++		t.Input >= t.Cached && t.Input-t.Cached >= t.Written && t.Output >= t.Reasoning &&
++		t.Input <= math.MaxInt64-t.Output
++}
++
++// details decodes the token subsets reported for one side of a turn.
++type details struct {
++	Cached    int64 `json:"cached_tokens"`      // Input tokens read from cache.
++	Written   int64 `json:"cache_write_tokens"` // Input tokens used to populate the cache.
++	Reasoning int64 `json:"reasoning_tokens"`   // Output tokens spent on reasoning.
++}

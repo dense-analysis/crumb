@@ -1,0 +1,24 @@
+diff --git a/Charges.vb b/Charges.vb
+new file mode 100644
+--- /dev/null
++++ b/Charges.vb
+@@ -0,0 +1,19 @@	# CRUMB 1 zW8TQspCBZREDG1NFiAIUuGTmKhSXJpXklyTmKNgqBJfmBuQXZ5ZklqUG5ZfmpaSmaCTmAhklxToKRjoKvpkpBfmZeSVgucy8dD3H8sRKt6L83KjUonxNsMkuKCZnZBYUANUBTXZLTXVKLSlPTc1zrUjOKS0G2qABs1hHwcBFR8EURJjoWZq6aC5kYGZaxBChcDbuiYj-9krrQ3tsvy578vJX-PezGmanbqzvFe_I9FK4vIGxwtg5MSe5NCexJFUhOSM1OTu_tEQBbGaxQnlmSYZCIsINJRlFqcUZ-TkpAA
++Imports System
++
++Public Module Charges
++    Public Function Total(amounts As Decimal()) As Decimal
++        Dim subtotal As Decimal = 0D
++        For Each amount As Decimal In amounts
++            If amount > 0D Then
++                subtotal += Decimal.Round(amount, 2, MidpointRounding.AwayFromZero)
++            End If
++        Next
++        Dim shipping As Decimal
++        If subtotal = 0D OrElse subtotal >= 50D Then
++            shipping = 0D
++        Else
++            shipping = 4.95D
++        End If
++        Return subtotal + shipping
++    End Function
++End Module

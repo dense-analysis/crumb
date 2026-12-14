@@ -1,0 +1,22 @@
+diff --git a/crossings.f90 b/crossings.f90
+new file mode 100644
+--- /dev/null
++++ b/crossings.f90
+@@ -0,0 +1,17 @@	# CRUMB 1 zW8TQspCBbREDC1OFjoJCcmJOjkJuamJefElGUWpqfHZqakF8al5KsUZxYm5BTmqxjkJxbn5-SYbmIgY2pgpzqI7k_NK8kvjkovzi4sy89OL4tKL83Pik1Jz8cg2Ich2FnMzczBIdiErNhQyMTIsYIhRu_330SaE0isFXg2XnQTPNi_7t36pNk2XsK-5b35_b-rONscLAGaRBobSgPLEoRQHkqOKM_JwUBbhdColpJalFUFcBBQA
++subroutine crossings(samples, limit, count)
++  implicit none
++  real, intent(in) :: samples(:), limit
++  integer, intent(out) :: count
++  real :: smooth(size(samples))
++  integer :: i
++  smooth = samples
++  do i = 2, size(samples) - 1
++    smooth(i) = (samples(i-1) + samples(i) + samples(i+1)) / 3.0
++  end do
++  count = 0
++  do i = 2, size(smooth)
++    if (smooth(i-1) < limit .and. smooth(i) >= limit) then
++      count = count + 1
++    end if
++  end do
++end subroutine crossings

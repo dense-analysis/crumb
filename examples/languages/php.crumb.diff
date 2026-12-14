@@ -1,0 +1,23 @@
+diff --git a/tags.php b/tags.php
+new file mode 100644
+--- /dev/null
++++ b/tags.php
+@@ -0,0 +1,18 @@	# CRUMB 1 zW8TQspCBeREDB1OFpQIQqCTnl-aVFCvYKoAZfvl5qbkFJZU--eWpRcmJxakhienFjmklqUUhRZm5GiolQK6m9SIGVqYKE7D2vMTcVJBukIRTpUtqcXJqXkpmXrozyLSQjNQ8P6ACDagtmtYLGZiYFjFEKEixW4aVTP_AsSjUu-LL1plTrBYbzROoEpwW_0xOXT0ufTVjhVqAR4DCoe0KQYl52QopmcUlmXnJJWBrFJIqFdKKUgtLU_OSKwE
++<?php
++function popularTags(array $tags, int $limit): array
++{
++    $counts = [];
++    foreach ($tags as $tag) {
++        $key = strtolower(trim($tag));
++        if ($key === '') {
++            continue;
++        }
++        $counts[$key] = ($counts[$key] ?? 0) + 1;
++    }
++    $names = array_keys($counts);
++    usort($names, function ($left, $right) use ($counts) {
++        $order = $counts[$right] <=> $counts[$left];
++        return $order ?: strcmp($left, $right);
++    });
++    return array_slice($names, 0, max(0, $limit));
++}
