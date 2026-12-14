@@ -1,6 +1,7 @@
 name: CI
 
 on:
+  workflow_call:
   push:
     branches: [main]
   # These jobs execute untrusted PR code. Never switch to pull_request_target,

@@ -21,41 +21,63 @@ const (
 func main() {
 	out := flag.String("out", "bin/release", "release directory")
 	eval := flag.Bool("eval", false, "also build the native evaluator")
+	tag := flag.String("release", "", "package all release targets for a MAJOR.MINOR.PATCH tag")
 	flag.Parse()
-	if err := build(*out, *eval); err != nil {
+	if err := build(*out, *eval, *tag); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
 }
 
-// build checks module integrity and links both programs to the same versioned grammar directory.
-func build(out string, eval bool) error {
+// build checks module integrity before building a local installation or packaging a tag.
+func build(out string, eval bool, tag string) error {
+	if tag != "" && (eval || !releaseTag.MatchString(tag)) {
+		return fmt.Errorf("use -release MAJOR.MINOR.PATCH without -eval")
+	}
 	if err := runGo("mod", "download", grammarModule); err != nil {
 		return err
 	}
 	if err := runGo("mod", "verify"); err != nil {
 		return err
 	}
-	version, root, err := grammarSource()
+	source, err := grammarSource()
 	if err != nil {
 		return err
 	}
-	name, count, err := copyGrammars(out, version, root)
-	if err != nil {
-		return err
+	if tag != "" {
+		return source.release(out, tag)
 	}
-	if err := copyLicenses(out, root); err != nil {
-		return err
-	}
-	flags := fmt.Sprintf("-s -w -X %s.directory=%s -X %s.count=%d", grammarConfig, name, grammarConfig, count)
-	if err := runGo("build", "-trimpath", "-tags", "grammar_blobs_external", "-ldflags", flags,
-		"-o", out, "./cmd/crumb", "./cmd/crumb-viewer"); err != nil {
+	if err := source.compact(out, target{}); err != nil {
 		return err
 	}
 	if eval {
 		return buildEvaluator(out)
 	}
 	return nil
+}
+
+// grammars identifies the module shared by the commands and the source archive.
+type grammars struct {
+	version string // Pinned Go module version.
+	root    string // Verified module directory.
+}
+
+// compact links both programs to the same versioned grammar directory.
+func (g grammars) compact(out string, platform target) error {
+	name, count, err := copyGrammars(out, g.version, g.root)
+	if err != nil {
+		return err
+	}
+	if err := copyLicenses(out, g.root); err != nil {
+		return err
+	}
+	flags := fmt.Sprintf("-s -w -X %s.directory=%s -X %s.count=%d", grammarConfig, name, grammarConfig, count)
+	cmd := exec.Command("go", "build", "-trimpath", "-tags", "grammar_blobs_external", "-ldflags", flags,
+		"-o", out, "./cmd/crumb", "./cmd/crumb-viewer")
+	if platform.os != "" {
+		cmd.Env = append(cmd.Environ(), "CGO_ENABLED=0", "GOOS="+platform.os, "GOARCH="+platform.arch)
+	}
+	return run(cmd)
 }
 
 // buildEvaluator enables SIMD on supported targets unless the caller chose compiler experiments.
@@ -65,30 +87,36 @@ func buildEvaluator(out string) error {
 	if (arch == "amd64" || arch == "arm64") && os.Getenv("GOEXPERIMENT") == "" {
 		cmd.Env = append(cmd.Environ(), "GOEXPERIMENT=simd")
 	}
-	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
-	return cmd.Run()
+	return run(cmd)
 }
 
 // runGo forwards the toolchain's build output and returns any failure.
 func runGo(args ...string) error {
-	cmd := exec.Command("go", args...)
+	return run(exec.Command("go", args...))
+}
+
+// run shows build output and identifies the command that failed.
+func run(cmd *exec.Cmd) error {
 	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
-	return cmd.Run()
+	if err := cmd.Run(); err != nil {
+		return fmt.Errorf("%s: %w", cmd, err)
+	}
+	return nil
 }
 
 // grammarSource returns the version and root directory of the verified grammar module.
-func grammarSource() (string, string, error) {
+func grammarSource() (grammars, error) {
 	cmd := exec.Command("go", "list", "-m", "-f", "{{.Version}}:{{.Dir}}", grammarModule)
 	cmd.Stderr = os.Stderr
 	output, err := cmd.Output()
 	if err != nil {
-		return "", "", err
+		return grammars{}, err
 	}
 	version, root, ok := strings.Cut(strings.TrimSpace(string(output)), ":")
 	if !ok || version == "" || root == "" {
-		return "", "", fmt.Errorf("missing grammar module version or directory")
+		return grammars{}, fmt.Errorf("missing grammar module version or directory")
 	}
-	return version, root, nil
+	return grammars{version: version, root: root}, nil
 }
 
 // copyLicenses packages the project and HTML viewer licences alongside the grammar notices.

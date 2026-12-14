@@ -1,0 +1,73 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - '[0-9]+.[0-9]+.[0-9]+'
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    if: github.event.created
+    uses: ./.github/workflows/ci.yml
+
+  package:
+    if: github.event.created
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      commit: ${{ steps.checkout.outputs.commit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: checkout
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Build release packages
+        run: go run ./tools/build -release "$GITHUB_REF_NAME" -out bin/dist
+      - name: Test the packaged commands
+        env:
+          CRUMB_TEST_RELEASE: ${{ github.workspace }}/bin/dist
+        run: go test -count=1 -v -run '^TestReleasePackages$' ./tools/build
+      - name: Compute checksums
+        working-directory: bin/dist
+        run: sha256sum crumb* > SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: packages
+          path: bin/dist/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  publish:
+    needs: [ci, package]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: packages
+          path: dist
+      - name: Verify checksums
+        working-directory: dist
+        run: sha256sum --check SHA256SUMS
+      - name: Publish the existing tag
+        env:
+          BUILT_COMMIT: ${{ needs.package.outputs.commit }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          commit=$(gh api "repos/$GH_REPO/commits/$GITHUB_REF" --jq .sha)
+          test "$commit" = "$BUILT_COMMIT"
+          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes \
+            --title "CRUMB $GITHUB_REF_NAME" \
+            --notes "[Installation instructions](https://github.com/$GH_REPO/blob/$GITHUB_REF_NAME/docs/releases.md)" \
+            dist/crumb* dist/SHA256SUMS

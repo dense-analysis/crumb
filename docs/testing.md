@@ -23,6 +23,8 @@ such as Node.js 22. No npm packages are needed.
 to `main`. It verifies Go modules, runs the race detector, tests the browser
 viewer and runs `golangci-lint` and `govulncheck`. The tests use local replies.
 CI needs no model keys and runs no live evaluations.
+The [release workflow](releases.md#publish-a-release) runs the same checks
+on the tagged commit before publishing packages.
 
 The clean build job starts with empty Go build and module caches. It builds
 all standalone commands and the compact release, then uses both installations
@@ -34,6 +36,9 @@ CRUMB_TEST_BUILD=1 go test -count=1 -v ./tools/build
 ```
 
 ## Build a compact release
+
+To build all the downloadable packages, see
+[Test release packaging](releases.md#test-release-packaging).
 
 ```sh
 go run ./tools/build -eval

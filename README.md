@@ -12,8 +12,12 @@ or browser to see the exact lines added and removed.
 
 ## Install CRUMB
 
-With Go 1.27.5 or later, run this from the CRUMB checkout. Make sure Go's
-binary directory is on your `PATH`.
+Download a [release](https://github.com/dense-analysis/crumb/releases/latest)
+for Linux, macOS or Windows. The [installation guide](docs/releases.md)
+covers Debian and RPM packages, portable archives and checksums.
+
+To build from source with Go 1.27.5 or later, run this from the CRUMB
+checkout. Make sure Go's binary directory is on your `PATH`.
 
 ```sh
 go install ./cmd/crumb ./cmd/crumb-viewer

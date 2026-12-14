@@ -1,0 +1,26 @@
+name: crumb
+version: ${CRUMB_VERSION}
+arch: ${CRUMB_ARCH}
+platform: linux
+section: devel
+priority: optional
+maintainer: Dense Analysis <admin@denseanalysis.org>
+homepage: https://github.com/dense-analysis/crumb
+license: AGPL-3.0-only
+description: |
+  Code Review Using Model Briefs
+  Generate annotated Git diffs with crumb and review them in the terminal
+  or browser with crumb-viewer.
+depends:
+  - git
+contents:
+  - src: ${CRUMB_BUNDLE}
+    dst: /usr/lib/crumb
+    type: tree
+    expand: true
+  - src: ../lib/crumb/crumb
+    dst: /usr/bin/crumb
+    type: symlink
+  - src: ../lib/crumb/crumb-viewer
+    dst: /usr/bin/crumb-viewer
+    type: symlink
