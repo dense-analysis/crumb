@@ -1,0 +1,12 @@
+{
+  "name": "dense-analysis",
+  "description": "Code review tools from Dense Analysis.",
+  "owner": { "name": "Dense Analysis" },
+  "plugins": [
+    {
+      "name": "crumb",
+      "source": "./plugins/crumb",
+      "description": "Generate and explore expandable Git diffs with CRUMB."
+    }
+  ]
+}

@@ -1,11 +1,14 @@
 package main
 
 import (
+	"bytes"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
 	"testing"
+
+	"github.com/dense-analysis/crumb/internal/review"
 )
 
 // TestReleaseTag checks that package versions are unambiguous and safe to use as filenames.
@@ -66,4 +69,31 @@ func checkArchive(t *testing.T, pattern, tool string, args ...string) string {
 		t.Fatalf("%s: %v", cmd, err)
 	}
 	return path
+}
+
+// checkReview generates a CRUMB diff without a model and renders it outside the installation directory.
+func checkReview(t *testing.T, dir string, patch review.Patch) {
+	t.Helper()
+	t.Chdir(t.TempDir())
+	generator := exec.Command(filepath.Join(dir, "crumb"), "-model=", "-diff", "-")
+	generator.Stdin = bytes.NewReader(patch)
+	generator.Stderr = os.Stderr
+	diff, err := generator.Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(diff, []byte("# CRUMB 1 ")) {
+		t.Fatal("missing CRUMB annotation")
+	}
+
+	viewer := exec.Command(filepath.Join(dir, "crumb-viewer"), "-html", "-")
+	viewer.Stdin = bytes.NewReader(diff)
+	viewer.Stderr = os.Stderr
+	page, err := viewer.Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(page, []byte("<html")) || !bytes.Contains(page, []byte("ProjectDashboard.tsx")) {
+		t.Fatal("missing dashboard review in HTML export")
+	}
 }

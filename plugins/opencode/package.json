@@ -1,0 +1,14 @@
+{
+  "name": "opencode-crumb",
+  "version": "1.0.0",
+  "description": "Generate CRUMB diffs with OpenCode and explore saved reviews offline.",
+  "license": "AGPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dense-analysis/crumb.git",
+    "directory": "plugins/opencode"
+  },
+  "type": "module",
+  "exports": { ".": "./index.ts", "./tui": "./tui.ts" },
+  "files": ["index.ts", "tui.ts"]
+}

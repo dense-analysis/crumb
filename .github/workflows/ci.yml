@@ -27,16 +27,13 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: '22'
-          package-manager-cache: false
+          cache-dependency-path: |
+            go.mod
+            go.sum
       - name: Check Go modules
         run: |
           go mod tidy -diff
           go mod verify
-      - name: Test the browser viewer
-        run: node --test internal/viewer/review.test.js
       - uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
         with:
           version: v2.16.0
@@ -49,7 +46,7 @@ jobs:
         run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
 
   build:
-    name: Clean builds
+    name: Clean build and integration tests
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -60,9 +57,27 @@ jobs:
         with:
           go-version-file: go.mod
           cache: false
-      - name: Build and smoke test the standalone and compact binaries
+      - name: Build CRUMB with empty Go caches
         env:
           GOCACHE: ${{ runner.temp }}/go-build
           GOMODCACHE: ${{ runner.temp }}/go-mod
-          CRUMB_TEST_BUILD: '1'
-        run: go test -count=1 -v ./tools/build
+        run: go run ./tools/build -eval -out "$RUNNER_TEMP/agent-bin"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: integration/package-lock.json
+      - name: Test the browser viewer
+        run: node --test internal/viewer/review.test.js
+      - name: Install coding agent CLIs
+        working-directory: integration
+        run: |
+          npm ci --ignore-scripts --prefer-offline --no-audit --no-fund
+          # The native packages do not provide npm bin links.
+          ln -s "$PWD/node_modules/@anthropic-ai/claude-code-linux-x64/claude" \
+            "$PWD/node_modules/@openai/codex/vendor/x86_64-unknown-linux-musl/bin/codex" \
+            "$PWD/node_modules/@opencode/cli-linux-x64/bin/opencode" "$RUNNER_TEMP/agent-bin/"
+      - name: Test the coding agent plugins with local model replies
+        env:
+          CRUMB_TEST_AGENTS: '1'
+        run: PATH="$RUNNER_TEMP/agent-bin:$PATH" go test -count=1 -v -race ./integration

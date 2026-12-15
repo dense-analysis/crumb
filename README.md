@@ -23,11 +23,43 @@ checkout. Make sure Go's binary directory is on your `PATH`.
 go install ./cmd/crumb ./cmd/crumb-viewer
 ```
 
+## Use CRUMB in your coding agent
+
+CRUMB uses your agent's model and usage allowance. No CRUMB API key is
+needed. [Install CRUMB](#install-crumb) first. If `crumb -h` doesn't list
+`-mcp`, build from source.
+
+### Claude Code
+
+```sh
+claude plugin marketplace add dense-analysis/crumb
+claude plugin install crumb@dense-analysis
+```
+
+### Codex
+
+```sh
+codex plugin marketplace add dense-analysis/crumb
+codex plugin add crumb@dense-analysis
+```
+
+### OpenCode 2
+
+```sh
+opencode plugin add 'github:dense-analysis/crumb#main::path:plugins/opencode'
+```
+
+### Try it
+
+Restart your agent in a Git repository. Run `/crumb-review staged` in
+Claude Code or OpenCode, or `$crumb:crumb-review staged` in Codex.
+Repeat to update the review. Add `--web` for the [web viewer](docs/plugins.md).
+
 ## Choose a model
 
-Switch to the Git repository you want to review. For OpenAI, replace
-`your-model-id` with a model you have access to and save your API key
-in the OS keyring.
+For standalone generation, switch to the Git repository you want to review.
+For OpenAI, replace `your-model-id` with a model you have access to and save
+your API key in the OS keyring.
 
 ```sh
 export CRUMB_MODEL=your-model-id

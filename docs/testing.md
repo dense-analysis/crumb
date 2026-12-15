@@ -26,14 +26,42 @@ CI needs no model keys and runs no live evaluations.
 The [release workflow](releases.md#publish-a-release) runs the same checks
 on the tagged commit before publishing packages.
 
-The clean build job starts with empty Go build and module caches. It builds
-all standalone commands and the compact release, then uses both installations
-to generate a CRUMB diff from a sample patch and export it to HTML.
-Run the smoke test locally with your usual Go caches.
+The tests and lint job caches Go modules and build outputs. A second job
+starts with empty Go caches and builds the compact release and evaluator.
+The agent tests use that job's `crumb`, `crumb-viewer` and shared grammars.
+The regular Go suite exercises the standalone binaries. The
+[release package tests](releases.md#test-release-packaging) check offline
+generation and HTML export through the installed command links.
+
+## Test the agent plugins
+
+CI caches npm downloads using [the lockfile](../integration/package-lock.json)
+as the cache key. Each run uses `npm ci` to verify the pinned Linux x64
+builds of Claude Code, Codex and OpenCode against their SHA-512 hashes.
+Package install scripts are disabled.
+
+The agents run in parallel with temporary homes and Git repositories.
+A local Go server simulates the model by streaming tool calls and a fixed
+preview through the Messages and Responses APIs. No account or paid
+inference is needed.
+
+With the three CLIs on your `PATH`, run the same tests locally.
 
 ```sh
-CRUMB_TEST_BUILD=1 go test -count=1 -v ./tools/build
+go run ./tools/build -eval
+PATH="$PWD/bin/release:$PATH" CRUMB_TEST_AGENTS=1 \
+  go test -race -count=1 -v ./integration
 ```
+
+Use `-run TestClaudeCode`, `-run TestCodex` or `-run TestOpenCode` to run
+one CLI. An enabled test fails if its executable is missing. Without
+`CRUMB_TEST_AGENTS=1`, the Go suite skips the external agents.
+
+Claude Code and Codex load the [review skill](plugins.md#review-changes).
+OpenCode's headless runner takes a plain request. All three must discover
+the tools, pass the staged change to the local model, save its preview and
+serve the original patch byte for byte in the web viewer. Model quality
+and interactive key bindings need separate checks.
 
 ## Build a compact release
 

@@ -17,8 +17,12 @@ import (
 	"github.com/dense-analysis/crumb/internal/usage"
 )
 
+// hostExchange hands one model turn to the coding agent that requested the review.
+type hostExchange func(context.Context, chatRequest) (message, error)
+
 // modelClient holds provider settings and the state of one review worker.
 type modelClient struct {
+	host             hostExchange       // In-session model exchange instead of a provider connection.
 	reasoningEffort  string             // Optional reasoning level sent to the model.
 	endpoint         *url.URL           // Normalized chat URL used to derive other API paths.
 	model            string             // Provider model ID.
@@ -311,6 +315,9 @@ func (c *modelClient) postJSON(ctx context.Context, endpoint string, request any
 
 // exchange sends a chat turn, records usage and returns the first assistant message.
 func (c *modelClient) exchange(ctx context.Context, request chatRequest) (result message, problem error) {
+	if c.host != nil {
+		return c.host(ctx, request)
+	}
 	call := c.beginCall("chat_http", request, false)
 	defer func() { c.finishCall(call, result, problem) }()
 	body, err := c.postJSON(ctx, c.endpoint.String(), request)

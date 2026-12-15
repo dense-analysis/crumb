@@ -3,6 +3,10 @@
 `crumb` contacts the generator model and `crumb-eval` contacts the judge.
 Neither `crumb-viewer` nor a published HTML review needs an API key.
 
+For [coding agent plugins](plugins.md), skip this setup. The host model
+writes previews in the current conversation. `crumb -mcp` never loads
+standalone provider settings or looks up a key.
+
 ## Local `.env` file
 
 `crumb` automatically reads `.env` in the directory you run it from, not the

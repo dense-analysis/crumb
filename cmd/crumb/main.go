@@ -36,6 +36,9 @@ func run(ctx context.Context) error {
 	if len(os.Args) > 1 && os.Args[1] == "credentials" {
 		return runCredentials(os.Args[2:], credentials.Generator.Prompt, os.Stderr)
 	}
+	if len(os.Args) == 2 && os.Args[1] == "-mcp" {
+		return servePlugin(ctx)
+	}
 	var o reviewCommand
 	o.parse()
 	if err := o.validate(); err != nil {
@@ -61,6 +64,7 @@ func run(ctx context.Context) error {
 // reviewCommand selects the input, generation policy and output for one review.
 type reviewCommand struct {
 	staged     bool               // Read changes from the Git index.
+	revision   string             // Git revision or comparison when supplied.
 	input      string             // Unified diff path, stdin marker or empty for Git.
 	output     string             // Annotated review destination.
 	outputJSON bool               // Emit a JSON review instead of a patch.
@@ -95,10 +99,12 @@ func (o *reviewCommand) parse() {
 	flag.Usage = func() {
 		fmt.Fprintln(flag.CommandLine.Output(), "Usage: crumb [options] [revision or range]")
 		fmt.Fprintln(flag.CommandLine.Output(), "       crumb credentials <set|delete> [-base-url URL]")
+		fmt.Fprintln(flag.CommandLine.Output(), "       crumb -mcp  (run the coding agent plugin over stdio)")
 		fmt.Fprintln(flag.CommandLine.Output(), "By default, review staged and unstaged changes to tracked files against HEAD.")
 		flag.PrintDefaults()
 	}
 	flag.Parse()
+	o.revision = flag.Arg(0)
 }
 
 // validate checks resource limits and mutually exclusive input modes.
@@ -166,7 +172,7 @@ type reviewPlan struct {
 
 // prepare validates the patch and identifies which hunks need new previews.
 func (o reviewCommand) prepare(ctx context.Context, previous review.Review) (*reviewPlan, error) {
-	title, patch, err := loadDiff(ctx, o.input, o.staged, flag.Arg(0))
+	title, patch, err := loadDiff(ctx, o.input, o.staged, o.revision)
 	if err != nil {
 		return nil, err
 	}

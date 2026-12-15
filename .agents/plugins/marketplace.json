@@ -1,0 +1,12 @@
+{
+  "name": "dense-analysis",
+  "interface": { "displayName": "Dense Analysis" },
+  "plugins": [
+    {
+      "name": "crumb",
+      "source": { "source": "local", "path": "./plugins/crumb" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Developer Tools"
+    }
+  ]
+}

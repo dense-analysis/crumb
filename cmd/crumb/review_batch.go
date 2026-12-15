@@ -38,7 +38,8 @@ func summarizeLane(ctx context.Context, client *modelClient, files []review.File
 
 // remember retains a small amount of same-file context for subsequent requests.
 func (lane *reviewLane) remember(path, replacement string) {
-	if replacement == "" || len(replacement) > 320 {
+	// The host has already seen its own proposals in the same conversation.
+	if lane.client.host != nil || replacement == "" || len(replacement) > 320 {
 		return
 	}
 	history := lane.recent[path]

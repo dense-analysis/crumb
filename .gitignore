@@ -1,6 +1,7 @@
 /.codex/stop-trigger
 .env
 /.ignored
+/integration/node_modules/
 
 # Go binaries built from the repository root or a command directory
 /bin

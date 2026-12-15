@@ -1,0 +1,9 @@
+{
+  "name": "crumb-agent-tests",
+  "private": true,
+  "devDependencies": {
+    "@anthropic-ai/claude-code-linux-x64": "2.1.346",
+    "@openai/codex": "0.177.4-linux-x64",
+    "@opencode/cli-linux-x64": "2.5.1"
+  }
+}
