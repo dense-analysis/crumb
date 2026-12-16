@@ -75,7 +75,7 @@ func checkArchive(t *testing.T, pattern, tool string, args ...string) string {
 func checkReview(t *testing.T, dir string, patch review.Patch) {
 	t.Helper()
 	t.Chdir(t.TempDir())
-	generator := exec.Command(filepath.Join(dir, "crumb"), "-model=", "-diff", "-")
+	generator := exec.Command(filepath.Join(dir, "crumb"), "-model=", "-no-cache", "-diff", "-")
 	generator.Stdin = bytes.NewReader(patch)
 	generator.Stderr = os.Stderr
 	diff, err := generator.Output()

@@ -167,7 +167,7 @@ func TestCheck(t *testing.T) {
 		"--- a/notes.md\n+++ b/CLAUDE.md\n@@ -1 +1 @@\n-old\n+new\n"
 	old := review.Review{Files: parseFixture(t, patch), Model: "previous"}
 	old.Files[0].Hunks[0].Blocks[0].Brief = "Saved preview."
-	cmd := reviewCommand{input: "instructions.diff", output: "review.crumb.diff"}
+	cmd := reviewCommand{input: "instructions.diff"}
 	if err := os.WriteFile(cmd.input, []byte(patch), 0600); err != nil {
 		t.Fatal(err)
 	}

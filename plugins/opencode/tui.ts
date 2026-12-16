@@ -1,12 +1,11 @@
 import { lstatSync } from "node:fs"
-import { resolve } from "node:path"
+import { isAbsolute, resolve } from "node:path"
 import type { Plugin } from "@opencode/plugin/tui"
 
 export default {
   id: "crumb.cli",
   setup({ keymap, renderer, ui, client, data, location }: Plugin.Context) {
     const directory = location?.directory ?? process.cwd()
-    const output = resolve(directory, "review.crumb.diff")
     let pending: string | undefined
     let call: string | undefined
 
@@ -63,7 +62,7 @@ export default {
       }],
     }))
 
-    // Only a local command can arm the viewer. Never execute a model-supplied path.
+    // Only a local command can arm the viewer. Use the path returned by CRUMB.
     return data.listen(({ details: event }) => {
       if (!pending) return
       const { type, data } = event
@@ -73,7 +72,8 @@ export default {
       }
       if (type === "session.tool.success" && data.sessionID === pending && data.id === call) {
         const first = data.content[0]
-        if (first?.type === "text" && first.text.split("\n", 1)[0] === "Saved " + output) {
+        const output = first?.type === "text" && /^Saved (.+\.crumb\.diff)(?:\n|$)/.exec(first.text)?.[1]
+        if (output && isAbsolute(output)) {
           pending = undefined
           const route = ui.router.current()
           if (route.type === "session" && route.sessionID === data.sessionID) void view(output)

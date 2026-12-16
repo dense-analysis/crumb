@@ -39,9 +39,18 @@ func IsArtifact(input []byte) bool {
 	return bytes.Contains(input, []byte(annotationMarker))
 }
 
-// WriteArtifact writes the annotated patch while preserving the original diff rows.
-// Only the optional section text after the closing @@ is modified.
+// WriteArtifact writes the annotated patch to a single destination.
 func WriteArtifact(w io.Writer, result Review, patch Patch) error {
+	data, err := EncodeArtifact(result, patch)
+	if err != nil {
+		return err
+	}
+	_, err = w.Write(data)
+	return err
+}
+
+// EncodeArtifact preserves the original diff rows and annotates only the optional section after the closing @@.
+func EncodeArtifact(result Review, patch Patch) (Artifact, error) {
 	lines := bytes.Split(patch, []byte("\n"))
 	meta := &packedReview{sha256.Sum256(patch), result}
 	var encoder hunkEncoder
@@ -54,7 +63,7 @@ func WriteArtifact(w io.Writer, result Review, patch Patch) error {
 			}
 			data, err := encoder.encode(a)
 			if err != nil {
-				return err
+				return nil, err
 			}
 			line := lines[h.headerLine]
 			header := bytes.TrimSuffix(line, []byte("\r"))
@@ -62,8 +71,7 @@ func WriteArtifact(w io.Writer, result Review, patch Patch) error {
 			lines[h.headerLine] = append(annotated, line[len(header):]...)
 		}
 	}
-	_, err := w.Write(bytes.Join(lines, []byte("\n")))
-	return err
+	return bytes.Join(lines, []byte("\n")), nil
 }
 
 // annotations returns the saved block decisions, omitting a single unannotated block.

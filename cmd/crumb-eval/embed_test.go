@@ -58,16 +58,24 @@ func TestVerifiedCache(t *testing.T) {
 // privateCache isolates each offline test from any real model or user data.
 func privateCache(t testing.TB) *embeddings {
 	t.Helper()
+	m, _ := privateCacheWithRoot(t)
+	return m
+}
+
+// privateCacheWithRoot returns the isolated embeddings and their temporary home directory.
+func privateCacheWithRoot(t testing.TB) (*embeddings, string) {
+	t.Helper()
 	dir := t.TempDir()
 	t.Setenv("XDG_CACHE_HOME", dir)
 	t.Setenv("LOCALAPPDATA", dir)
+	t.Setenv("APPDATA", dir)
 	t.Setenv("HOME", dir)
 	m, err := newEmbeddings()
 	if err != nil || !strings.HasPrefix(m.dir, dir) {
 		t.Fatalf("could not isolate embedding cache: %v", err)
 	}
 	t.Cleanup(m.close)
-	return m
+	return m, dir
 }
 
 // seedVector inserts a known two-axis vector into a test cache without running ONNX.

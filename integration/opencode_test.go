@@ -9,7 +9,13 @@ import (
 
 // TestOpenCode loads the server plugin in a private OpenCode process and reviews staged changes.
 func TestOpenCode(t *testing.T) {
-	a := newAgent(t, "opencode", "crumb_", anthropicResponse)
+	newWorkspace(t).runOpenCode(t)
+}
+
+// runOpenCode reviews the staged document with the headless server plugin.
+func (w workspace) runOpenCode(t *testing.T) {
+	t.Helper()
+	a := w.newAgent(t, "opencode", "crumb_", anthropicResponse)
 	a.env = append(a.env, "OPENCODE_DISABLE_MODELS_FETCH=1", "OPENCODE_DISABLE_AUTOUPDATE=1")
 	config := fmt.Sprintf(`{
 		"plugins": [%q],

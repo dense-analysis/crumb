@@ -7,6 +7,7 @@ import (
 	"iter"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 
@@ -14,47 +15,124 @@ import (
 	"github.com/dense-analysis/crumb/internal/review"
 )
 
-// readOutput loads a previous review for reuse or returns an empty review if it is absent.
-func readOutput(path string) (review.Review, error) {
+// destination records the file a pending publication may replace.
+type destination struct {
+	output     string      // Final path or the stdout marker.
+	before     os.FileInfo // File seen at the start of generation, nil if absent.
+	cached     bool        // Whether CRUMB owns and prunes this output.
+	legacy     string      // Optional older cache entry for preview reuse only.
+	pageSource string      // Optional source patch to retain with an HTML page.
+}
+
+// outputInfo records the destination before an update and rejects non-regular files.
+func outputInfo(path string) (os.FileInfo, error) {
 	if isDotenv(path) {
-		return review.Review{}, errors.New("refusing to use .env as output")
+		return nil, errors.New("refusing to use .env as output")
 	}
 	info, err := os.Lstat(path)
 	if errors.Is(err, os.ErrNotExist) {
-		return review.Review{}, nil
+		return nil, nil
 	}
-	if err != nil {
+	if err == nil && !info.Mode().IsRegular() {
+		return nil, fmt.Errorf("%s must be a regular file", path)
+	}
+	if err == nil && runtime.GOOS == "windows" {
+		// File.Stat captures the file index before another process can replace the path.
+		f, err := os.Open(path)
+		if err != nil {
+			return nil, err
+		}
+		defer func() { _ = f.Close() }()
+		return f.Stat()
+	}
+	return info, err
+}
+
+// readOutput loads the prior decisions and remembers which file can be replaced.
+func (o *destination) readOutput() (review.Review, error) {
+	var err error
+	o.before, err = outputInfo(o.output)
+	if err == nil && o.before == nil && o.legacy != "" {
+		old := destination{output: o.legacy}
+		previous, _ := old.readOutput()
+		return previous, nil
+	}
+	if err != nil || o.before == nil {
 		return review.Review{}, err
 	}
-	if !info.Mode().IsRegular() {
-		return review.Review{}, fmt.Errorf("%s must be a regular file", path)
-	}
-	data, err := os.ReadFile(path)
+	data, err := os.ReadFile(o.output)
 	if err != nil {
 		return review.Review{}, err
 	}
 	previous, _, err := review.ReadArtifact(data, "")
+	if err != nil && o.cached {
+		// An unreadable annotation should not prevent rebuilding a disposable cache.
+		return review.Review{}, nil
+	}
 	return previous, err
 }
 
-// Install the new patch only after generation and encoding have succeeded.
-func writeOutput(ctx context.Context, path string, result review.Review, patch review.Patch) error {
-	temp, err := os.CreateTemp(filepath.Dir(path), ".crumb-*")
+// writeOutput sends an encoded patch to stdout or atomically replaces a regular file.
+func (o destination) writeOutput(ctx context.Context, data review.Artifact) error {
+	if o.output == "-" {
+		_, err := os.Stdout.Write(data)
+		return err
+	}
+	return o.publish(ctx, func(temp *os.File) error {
+		_, err := temp.Write(data)
+		return err
+	})
+}
+
+// publish prepares a private file before locking so other jobs can proceed during encoding.
+func (o destination) publish(ctx context.Context, write func(*os.File) error) error {
+	temp, err := os.CreateTemp(filepath.Dir(o.output), ".crumb-*")
 	if err != nil {
 		return err
 	}
 	defer func() { _ = os.Remove(temp.Name()) }()
-	err = review.WriteArtifact(temp, result, patch)
+	err = write(temp)
 	if closeErr := temp.Close(); err == nil {
 		err = closeErr
 	}
 	if err != nil {
 		return err
 	}
+	return o.install(ctx, temp.Name())
+}
+
+// install checks the original destination and holds the lock through replacement and eviction.
+func (o destination) install(ctx context.Context, temp string) error {
+	lock, err := lockDirectory(filepath.Dir(o.output))
+	if err != nil {
+		return err
+	}
+	defer func() { _ = lock.Close() }()
+	now, err := outputInfo(o.output)
+	if err != nil {
+		return err
+	}
+	if !sameVersion(o.before, now) {
+		return fmt.Errorf("%s changed during generation, retry the review", o.output)
+	}
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	return os.Rename(temp.Name(), path)
+	if err := os.Rename(temp, o.output); err != nil {
+		return err
+	}
+	if o.cached {
+		pruneAfterSave(o.output, o.pageSource)
+	}
+	return nil
+}
+
+// sameVersion detects replacement, creation, deletion and in-place edits during a review.
+func sameVersion(a, b os.FileInfo) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+	return os.SameFile(a, b) && a.ModTime().Equal(b.ModTime()) && a.Size() == b.Size()
 }
 
 // A changed hunk can have several independent edits. Keep the original hunk

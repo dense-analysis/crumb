@@ -39,7 +39,8 @@ changes to the model or writing a review. The context tool also refuses `.env`
 paths. This is a filename check, not a scan for secrets in other files. Inspect
 the input before sharing it.
 
-Git commands use the current repository. To work in another repository, build
+Git reviews include the entire checkout even when run from a subdirectory
+with `diff.relative` enabled. To work in another repository, build
 both commands here, then invoke the resulting executables from that repository:
 
 ```sh
@@ -49,14 +50,16 @@ go build -o bin/crumb-viewer ./cmd/crumb-viewer
 
 ## Update a review
 
-Use the same output path each time you review a set of changes. Keep the review
-file out of the staged changes.
+Repeat the same input selection. CRUMB shares cached previews across
+stdout, JSON, named outputs and the [agent plugins](plugins.md). Keep
+exported files out of the staged changes.
 
 ```sh
-crumb -staged -o review.crumb.diff
+crumb -staged > first.crumb.diff
 # Edit the code and stage it again.
 git add -- src/search.go
-crumb -staged -o review.crumb.diff -usage
+crumb -staged -usage -o updated.crumb.diff
+crumb -staged -usage -json
 ```
 
 CRUMB reuses matching hunks in the same file, even when earlier edits shift
@@ -80,15 +83,66 @@ resume a review after a provider failure. CRUMB counts the uncovered rows that
 remain in the updated patch to produce a fresh coverage notice. A fully reused
 review needs no model credentials and reports zero turns with `-usage`. Add
 `-llm-log` with a new filename to check which batches ran. Reuse depends on the
-patch, so changing models alone does not refresh the previews. Use a new output
-path or omit `-o` for a fresh review. `-o -` also writes to stdout. Use `-json`
-with stdout only.
+patch, so changing models alone does not refresh the previews. Use
+`-no-cache` for a fresh review that leaves the cache untouched.
+`-o -` writes to stdout. Use `-json` with stdout only.
+
+Each checkout and branch has separate entries for working, staged,
+unstaged and each exact comparison, such as `origin/main...origin/pr-42`.
+A detached HEAD uses its commit ID. A file passed to `-diff` gets an entry
+by absolute path. Piped diffs share one entry per working directory.
+Both forms of `-diff` also distinguish `-context-ref`. Use separate input
+files to alternate between independent streams. An empty diff clears the
+previews for its selection.
 
 CRUMB writes a private temporary file beside the destination and renames it
-into place when the review is ready. A fatal error leaves the old review
-intact. An empty diff replaces it with an empty file. An existing destination
-must be an empty file or a readable patch. CRUMB refuses symlinks, invalid
-reviews and `.env` as output paths.
+into place when the review is ready. If another process replaces the file
+during generation, CRUMB stops and asks you to retry. A fatal error leaves
+the old review intact. An empty diff replaces it with an empty file.
+The CLI replaces an existing regular file at `-o` without reading its
+contents. Choose a disposable output path. CRUMB refuses symlinks and
+`.env` as output paths. If the managed cache is inaccessible, stdout
+and named exports still work.
+
+## Manage cached reviews
+
+Reviews include the full original patch, even for files excluded from
+model requests. Only cache changes you can store locally. Run
+`crumb cache` to see the current paths, settings, file counts and bytes.
+
+| Platform | Default review directory |
+| --- | --- |
+| Linux | `~/.cache/crumb/reviews` |
+| macOS | `~/Library/Caches/crumb/reviews` |
+| Windows | `%LocalAppData%\crumb\reviews` |
+
+```sh
+crumb -no-cache -staged          # Skip reads and writes for one review
+crumb cache status               # Same as crumb cache
+crumb cache disable              # Stop reuse and automatic storage
+crumb cache enable               # Resume using existing reviews
+crumb cache limit 512            # Set MiB per directory and prune now
+crumb cache dir /private/cache   # Use /private/cache/crumb/reviews
+crumb cache dir default          # Restore the platform default
+crumb cache prune                # Apply age and size limits now
+crumb cache clear                # Delete managed patches and pages
+```
+
+The size limit defaults to 256 MiB per directory. Each save prunes
+generated files in that directory after 30 days since their last save,
+then removes the oldest files to meet the limit. The new review and a
+page's source patch can exceed the limit. Switching directories leaves
+the old files in place. Clear them before switching if needed.
+
+Management commands cover the selected user cache across repositories
+and the current checkout's `.git/crumb` pages. Other checkouts keep
+their own pages. Cleanup leaves settings and ordinary named exports
+alone. Reserve the managed directories for CRUMB.
+
+Settings persist in `crumb/cache.json` under `~/.config` on Linux,
+`~/Library/Application Support` on macOS and `%AppData%` on Windows.
+Linux uses fixed home-relative paths so the same choices work when
+agents filter `XDG_CONFIG_HOME` or `XDG_CACHE_HOME`.
 
 ## Control model access
 

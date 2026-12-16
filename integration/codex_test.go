@@ -9,9 +9,17 @@ import (
 	"testing"
 )
 
-// TestCodex installs the local marketplace plugin and runs its tools against a loopback Responses server.
-func TestCodex(t *testing.T) {
-	a := newAgent(t, "codex", "", codexResponse)
+// TestCodexWeb exercises the explicit local browser flow through the Codex plugin.
+func TestCodexWeb(t *testing.T) {
+	newWorkspace(t).runCodex(t, "web", " --web")
+}
+
+// runCodex drives the CLI through the review skill with the requested viewing preference.
+func (w workspace) runCodex(t *testing.T, mode viewerMode, suffix string) {
+	t.Helper()
+	a := w.newAgent(t, "codex", "", codexResponse)
+	a.mode = mode
+	prompt := "$crumb:crumb-review staged" + suffix
 	home := filepath.Join(a.home, ".codex")
 	if err := os.MkdirAll(home, 0700); err != nil {
 		t.Fatal(err)
@@ -22,8 +30,8 @@ func TestCodex(t *testing.T) {
 	// Approve only this fixture's plugin tools in the noninteractive session.
 	const tools = `plugins={"crumb@dense-analysis"={enabled=true,mcp_servers.crumb.default_tools_approval_mode="approve"}}`
 	provider := fmt.Sprintf(`model_providers.stub={name="stub",base_url=%q,wire_api="responses"}`, a.url+"/v1")
-	a.run(t, "codex", "exec", "--ephemeral", "--trust", "-m", "demo",
-		"-c", tools, "-c", `model_provider="stub"`, "-c", provider, "$crumb:crumb-review staged --web")
+	a.run(t, "codex", "exec", "--ephemeral", "--trust", "--sandbox", "workspace-write", "-m", "demo",
+		"-c", tools, "-c", `model_provider="stub"`, "-c", provider, prompt)
 	a.check(t)
 }
 

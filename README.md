@@ -88,7 +88,7 @@ crumb-viewer review.crumb.diff
 Press `]` to jump to the next preview, **Enter** to expand or collapse it,
 `/` to search the full diff and `q` to quit.
 
-After staging more edits, rerun `crumb` with the same output path to
+After staging more edits, rerun `crumb -staged` to
 [reuse unchanged folds](docs/generating-reviews.md#update-a-review).
 
 ## Review a pull request locally
@@ -102,10 +102,10 @@ crumb -o pr.crumb.diff main...HEAD
 crumb-viewer -web pr.crumb.diff
 ```
 
-Whenever changes are made since a review, running `crumb` with `-o` again
-will read the output file back again and use it to only spend tokens
-compressing blocks to smaller and easy to review pieces where there are new
-changes.
+Repeat the same comparison to reuse previews from the
+[review cache](docs/generating-reviews.md#manage-cached-reviews).
+This works with stdout, `-o` and the coding agent plugins. Use
+`-no-cache` to skip the cache for one review.
 
 ## Share a review
 

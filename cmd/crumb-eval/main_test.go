@@ -29,7 +29,7 @@ func TestMatrixUsesRealGenerator(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	judge := perfectJudge(t, ref)
+	judge, home := perfectJudge(t, ref)
 	var requests atomic.Int32
 	server := matrixProvider(t, &requests)
 	defer server.Close()
@@ -55,13 +55,32 @@ func TestMatrixUsesRealGenerator(t *testing.T) {
 	if err := evaluate(t.Context(), args, &text); err != nil {
 		t.Fatalf("%s %v", text.String(), err)
 	}
-	if requests.Load() != 16 || strings.Count(text.String(), "score ") != 16 {
-		t.Fatalf("did not share generations: %d, %s", requests.Load(), text.String())
+	// Each of two models and two efforts needs a fresh two-turn generation in both rounds.
+	if got := requests.Load(); got != 16 {
+		t.Fatalf("expected 16 generator requests across independent trials, got %d", got)
+	}
+	if strings.Count(text.String(), "score ") != 16 {
+		t.Fatalf("expected both references to share each generation: %s", text.String())
 	}
 	history := filepath.Join(dir, "history.jsonl")
 	checkSuccessfulTrials(t, dir, history)
 	checkFailedTrials(t, dir, exe, ref, history, judge.URL)
+	checkTrialCache(t, home)
 	checkTrialCharts(t, history)
+}
+
+// checkTrialCache ensures live trials leave no review artifacts in the isolated user cache.
+func checkTrialCache(t *testing.T, home string) {
+	t.Helper()
+	err := filepath.WalkDir(home, func(path string, entry os.DirEntry, err error) error {
+		if err == nil && strings.HasSuffix(entry.Name(), ".crumb.diff") {
+			t.Errorf("evaluation wrote a cached review at %s", path)
+		}
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
 }
 
 // matrixProvider simulates a tool call and a review for every generator invocation.

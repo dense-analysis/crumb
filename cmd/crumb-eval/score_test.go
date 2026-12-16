@@ -192,7 +192,7 @@ func TestCandidateComparison(t *testing.T) {
 		t.Fatal(err)
 	}
 	reference := filepath.Join(root, "examples/ground-truth/b-steps.crumb.diff")
-	judge := perfectJudge(t, reference)
+	judge, _ := perfectJudge(t, reference)
 	isolateSettings(t)
 	writeSettings(t, "CRUMB_BASE_URL="+judge.URL+"/v1/responses\n"+
 		"CRUMB_API_KEY=synthetic-judge\nCRUMB_JUDGE_MODEL=grader\nCRUMB_EVAL_ROUNDS=unused\n")

@@ -59,9 +59,17 @@ one CLI. An enabled test fails if its executable is missing. Without
 
 Claude Code and Codex load the [review skill](plugins.md#review-changes).
 OpenCode's headless runner takes a plain request. All three must discover
-the tools, pass the staged change to the local model, save its preview and
-serve the original patch byte for byte in the web viewer. Model quality
-and interactive key bindings need separate checks.
+the tools, pass the staged change to the local model, cache its preview
+outside the working tree and serve the original patch byte for byte in
+the web viewer. Model quality and interactive keys need separate checks.
+
+`TestAgentHandoff` runs Claude Code, Codex and OpenCode in sequence with a
+shared checkout, a temporary home and a custom `XDG_CACHE_HOME`. Codex and
+OpenCode must reopen Claude Code's saved review without requesting new
+previews. `TestConfiguredCache` repeats the handoff with the cache outside
+the temporary home and checkout. Codex runs in `workspace-write` mode.
+Go tests cover conflicting saves, switching checkouts, reuse across CLI
+formats, cleanup, disabled caching and read-only destinations.
 
 ## Build a compact release
 

@@ -52,10 +52,73 @@ In OpenCode 2's terminal interface, press `q` to return from the viewer.
   `main...HEAD` starts at the merge base.
 - A `.crumb.diff` path opens a saved review without regenerating it.
 
-By default the agent saves `review.crumb.diff` in its working directory.
-An empty diff replaces the old review with an empty file. Keep reviews
-out of the index. You can also ask in plain language, for example
-“Review main...HEAD with CRUMB and save it as pr.crumb.diff.”
+To review a pull request without switching branches, ask for a range
+such as `origin/main...origin/feature`. Both refs must be available
+locally. A single ref compares that ref to the working tree and can
+include local edits.
+
+For another checkout, name its directory in your request. For example,
+“Review unstaged changes in /work/api with CRUMB.” The agent passes
+`repository` to `generate` and `view`. Without it, Git runs in the MCP
+server's launch directory. Changing directories in a separate shell
+doesn't move the server. Reviews include the whole worktree even when
+Git's `diff.relative` setting is enabled.
+
+### Update a review
+
+Repeat the same request to update the saved patch, even in a new session.
+Each worktree and branch gets separate files for `working`, `staged`,
+`unstaged` and each exact revision or range. A detached HEAD uses its
+commit ID. Moving a checkout or renaming a branch starts a new cache.
+On the first update, CRUMB can reuse matching previews from an older
+single-hash cache file in the same directory.
+
+For example, `main...HEAD` reuses previews as you add commits.
+Switching to `staged` or `main..HEAD` leaves that review intact. As with
+[the CLI](generating-reviews.md#update-a-review), only changes that
+need new previews go to the model. An empty diff clears that selection.
+
+The agent reports the saved path. If two sessions update the same file,
+the first successful save wins. Repeat the interrupted request to use
+the latest changes. CRUMB rebuilds corrupt cached reviews automatically.
+
+To keep a copy outside the cache, ask “Review main...HEAD with CRUMB
+and save it as pr.crumb.diff.” Requesting the same filename updates
+that file in the selected directory, even if you change selections.
+The plugin checks an existing export is a patch before replacing it.
+Only the cache supplies previews. Keep exports out of the index.
+
+### Manage cached reviews
+
+All three agents and the CLI use the same
+[review cache](generating-reviews.md#manage-cached-reviews) when they
+share a home and checkout. Run `crumb cache` in the agent's environment
+to see the active directory and limits. Use `crumb cache disable` to
+stop reuse and storage across sessions. For one fresh review ask for
+`--no-cache`. The agent passes `no_cache: true` to `generate`.
+
+Keep the cache in a private directory that the local MCP server can
+read and write. For example, run `crumb cache dir /mnt/private` to use
+`/mnt/private/crumb/reviews` on a persistent mount. Run the command
+in each separate home. Matching paths alone do not guarantee a hit
+across machines or containers. CRUMB also checks filesystem identity.
+
+The MCP server opens cached patches directly for `view`. This avoids
+depending on a shell's access to external files. [Codex][codex-files]
+protects `.git` in its workspace sandbox. [Claude Code][claude-files]
+runs local MCP servers outside its Bash sandbox. [OpenCode][oc-files]
+has separate permissions for external directories and MCP actions.
+If a terminal viewer cannot read the file, request `--web`.
+
+[codex-files]: https://developers.openai.com/codex/agent-approvals-security
+[claude-files]: https://code.claude.com/docs/en/sandboxing
+[oc-files]: https://opencode.ai/docs/permissions/
+
+With caching disabled or unavailable, the plugin puts unnamed reviews
+and their HTML pages in a private temporary directory. Open them before
+disconnecting. A normal disconnect removes those files. A forced exit
+can leave them behind. To keep the review, request a named export.
+Both patches and HTML include the full diff.
 
 ### Model usage and privacy
 
@@ -85,7 +148,7 @@ into chat.
 
 ### Keep model usage down
 
-Keep the review in one conversation and reuse its output filename. CRUMB
+Keep the review in one conversation and repeat the same selection. CRUMB
 reuses saved decisions locally first. For new work it keeps the tool
 definitions fixed and appends one batch at a time. Repeated batches of the
 same kind skip the instructions already in context. Repairs send feedback
@@ -104,16 +167,34 @@ and [OpenCode][opencode-cache].
 
 ## View a review
 
-OpenCode can hand its terminal to `crumb-viewer` directly. In Claude Code
-and Codex, the skill uses an interactive terminal when one is available
-to the reviewer. Otherwise it provides a clickable local link. You can
-open that link in your agent's built-in browser if it has one.
+OpenCode can hand its terminal to `crumb-viewer` directly. Claude Code
+and Codex use an interactive terminal when one is available. For a
+remote terminal without forwarded ports, ask for offline HTML.
 
-Add `--web` to request a browser link. The `view` tool opens a snapshot
-of a regular `.crumb.diff` file and returns only a loopback URL. Open it on
-the same machine while the session is running. Another successful web
-view or stopping the MCP server closes the previous viewer. For a remote
-session, copy the file to your machine and open it locally.
+Open the HTML path in your browser. Cached pages survive agent exit.
+Refresh the tab after updating the same review. Both the HTML and the
+saved patch contain the full diff.
+
+On a shared checkout, open `.git/crumb/<id>.html` from the host. This
+works in a [mounted Docker Sandbox][sbx] without forwarding ports.
+Named reviews use the checkout containing the file. A cached patch can
+only export there when the selected checkout matches its cache key.
+Linked worktrees, read-only Git metadata, mismatched checkouts and
+files outside a repository use the user cache.
+
+If the host cannot see the file, copy it from the sandbox. For example,
+run this on the host with your sandbox name and the reported path.
+
+```sh
+sbx exec my-sandbox cat /path/to/review.html > "$HOME/crumb-review.html"
+```
+
+[sbx]: https://docs.docker.com/ai/sandboxes/usage/
+
+On the same machine, add `--web` for a clickable loopback URL. The
+`view` tool serves a snapshot of a regular `.crumb.diff` file until
+another web view succeeds or the MCP server stops. Only the live viewer
+offers the raw diff and JSON downloads.
 
 Select a file in the sidebar. Click a preview to reveal the exact additions
 and deletions. Press `/` to search inside folded lines. See

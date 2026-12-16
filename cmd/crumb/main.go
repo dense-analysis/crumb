@@ -11,6 +11,7 @@ import (
 	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -33,24 +34,34 @@ func main() {
 
 // run handles credential commands or generates a review and writes the requested output.
 func run(ctx context.Context) error {
-	if len(os.Args) > 1 && os.Args[1] == "credentials" {
-		return runCredentials(os.Args[2:], credentials.Generator.Prompt, os.Stderr)
+	if len(os.Args) > 1 {
+		switch os.Args[1] {
+		case "cache":
+			return runCache(ctx, os.Args[2:], os.Stdout)
+		case "credentials":
+			return runCredentials(os.Args[2:], credentials.Generator.Prompt, os.Stderr)
+		case "-mcp":
+			if len(os.Args) == 2 {
+				return servePlugin(ctx)
+			}
+		}
 	}
-	if len(os.Args) == 2 && os.Args[1] == "-mcp" {
-		return servePlugin(ctx)
-	}
+	return runReview(ctx)
+}
+
+// runReview validates the CLI options before loading the source or generating a review.
+func runReview(ctx context.Context) error {
 	var o reviewCommand
 	if err := o.parse(); err != nil {
+		return err
+	}
+	if err := o.checkOutput(); err != nil {
 		return err
 	}
 	if err := grammarfiles.Configure(); err != nil {
 		return err
 	}
-	previous, err := o.previousReview()
-	if err != nil {
-		return err
-	}
-	plan, err := o.prepare(ctx, previous)
+	plan, err := o.plan(ctx)
 	if err != nil {
 		return err
 	}
@@ -65,19 +76,21 @@ type changeSource string
 
 // reviewCommand selects the input, generation policy and output for one review.
 type reviewCommand struct {
-	source     changeSource       // Git selection when no diff file is supplied.
-	revision   string             // Git revision or comparison when supplied.
-	input      string             // Unified diff path, stdin marker or empty for Git.
-	output     string             // Annotated review destination.
-	outputJSON bool               // Emit a JSON review instead of a patch.
-	showUsage  bool               // Report token counts on stderr.
-	jobs       int                // Maximum concurrent workers.
-	timeout    time.Duration      // Per-request deadline.
-	logPath    string             // Optional private trace destination.
-	logContent bool               // Include prompts and replies in traces.
-	keySource  provider.KeySource // Allowed credential source.
-	transport  string             // Responses transport selection.
-	contextRef string             // Optional base commit for context lookups.
+	source      changeSource       // Git selection when no diff file is supplied.
+	revision    string             // Git revision or comparison when supplied.
+	input       string             // Unified diff path, stdin marker or empty for Git.
+	destination                    // Annotated review destination.
+	cache       destination        // Optional stored review for the selected input.
+	noCache     bool               // Bypass both cache lookup and publication.
+	outputJSON  bool               // Emit a JSON review instead of a patch.
+	showUsage   bool               // Report token counts on stderr.
+	jobs        int                // Maximum concurrent workers.
+	timeout     time.Duration      // Per-request deadline.
+	logPath     string             // Optional private trace destination.
+	logContent  bool               // Include prompts and replies in traces.
+	keySource   provider.KeySource // Allowed credential source.
+	transport   string             // Responses transport selection.
+	contextRef  string             // Optional base commit for context lookups.
 }
 
 // parse reads the command line and rejects conflicting input selections.
@@ -85,7 +98,8 @@ func (o *reviewCommand) parse() error {
 	staged := flag.Bool("staged", false, "review only staged changes")
 	unstaged := flag.Bool("unstaged", false, "review only unstaged changes to tracked files")
 	flag.StringVar(&o.input, "diff", "", "read a unified diff from a file (use - for stdin)")
-	flag.StringVar(&o.output, "o", "-", "write an annotated patch to a file, reusing unchanged hunks (default stdout)")
+	flag.StringVar(&o.output, "o", "-", "write an annotated patch to a file (default stdout)")
+	flag.BoolVar(&o.noCache, "no-cache", false, "skip reading and saving cached reviews")
 	flag.BoolVar(&o.showUsage, "usage", false, "write token totals as a final JSON line on stderr")
 	flag.IntVar(&o.jobs, "jobs", 4, "maximum concurrent review workers (1-16)")
 	flag.DurationVar(&o.timeout, "request-timeout", time.Minute, "per model call timeout, e.g. 5m (0 disables)")
@@ -101,6 +115,7 @@ func (o *reviewCommand) parse() error {
 	flag.StringVar(&o.contextRef, "context-ref", "", "allow the model to read original file excerpts from this Git commit")
 	flag.Usage = func() {
 		fmt.Fprintln(flag.CommandLine.Output(), "Usage: crumb [options] [revision or range]")
+		fmt.Fprintln(flag.CommandLine.Output(), "       "+cacheUsage)
 		fmt.Fprintln(flag.CommandLine.Output(), "       crumb credentials <set|delete> [-base-url URL]")
 		fmt.Fprintln(flag.CommandLine.Output(), "       crumb -mcp  (run the coding agent plugin over stdio)")
 		fmt.Fprintln(flag.CommandLine.Output(), "By default, review staged and unstaged changes to tracked files against HEAD.")
@@ -157,22 +172,29 @@ func (o reviewCommand) validateProvider() error {
 	return nil
 }
 
-// previousReview checks for conflicting outputs before reading an existing artifact.
-func (o reviewCommand) previousReview() (review.Review, error) {
-	if o.output == "-" {
-		return review.Review{}, nil
+// checkOutput records the requested file version without loading its contents.
+func (o *reviewCommand) checkOutput() error {
+	if o.output == "-" || o.output == "" {
+		return nil
 	}
 	if o.outputJSON {
-		return review.Review{}, fmt.Errorf("-o updates an annotated patch and cannot be combined with -json")
+		return fmt.Errorf("-o writes an annotated patch and cannot be combined with -json")
 	}
 	if o.logPath != "" && filepath.Clean(o.logPath) == filepath.Clean(o.output) {
-		return review.Review{}, fmt.Errorf("-o and -llm-log need different files")
+		return fmt.Errorf("-o and -llm-log need different files")
 	}
-	previous, err := readOutput(o.output)
-	if err != nil {
-		return review.Review{}, fmt.Errorf("read previous review: %w", err)
+	var err error
+	o.before, err = outputInfo(o.output)
+	return err
+}
+
+// plan snapshots the cached review before reading the diff so a slow review cannot overwrite a newer one.
+func (o *reviewCommand) plan(ctx context.Context) (*reviewPlan, error) {
+	var previous review.Review
+	if !o.noCache {
+		o.cache, previous = o.cachedReview(ctx)
 	}
-	return previous, nil
+	return o.prepare(ctx, previous)
 }
 
 // reviewPlan keeps the original patch and reused folds together with the work left to generate.
@@ -312,14 +334,31 @@ func (p *reviewPlan) write(ctx context.Context, o reviewCommand) error {
 			return err
 		}
 	}
-	if o.outputJSON {
-		return review.WriteJSON(os.Stdout, p.result)
-	}
-	if o.output == "-" {
-		return review.WriteArtifact(os.Stdout, p.result, p.patch)
-	}
 	p.reused.apply()
-	return writeOutput(ctx, o.output, p.result, p.patch)
+	if o.outputJSON {
+		if err := review.WriteJSON(os.Stdout, p.result); err != nil || o.cache.output == "" {
+			return err
+		}
+	}
+	data, err := review.EncodeArtifact(p.result, p.patch)
+	if err != nil {
+		return err
+	}
+	return o.publishReview(ctx, data)
+}
+
+// publishReview refreshes the cache only after the requested output succeeds.
+func (o reviewCommand) publishReview(ctx context.Context, data review.Artifact) error {
+	if !o.outputJSON {
+		if err := o.writeOutput(ctx, data); err != nil {
+			return err
+		}
+	}
+	if o.cache.output != "" && o.cache.output != o.output {
+		// A failed cache refresh must not invalidate a successful export.
+		_ = o.cache.writeOutput(ctx, data)
+	}
+	return nil
 }
 
 // loadDiff returns the review title and patch bytes from stdin, a file or Git.
@@ -342,7 +381,7 @@ func loadDiff(ctx context.Context, input string, source changeSource, revision s
 func gitDiff(ctx context.Context, source changeSource, revision string) (string, []byte, error) {
 	title := "Working tree"
 	args := []string{
-		"diff", "--patch", "--no-color", "--no-ext-diff", "--no-textconv", "--src-prefix=a/", "--dst-prefix=b/",
+		"diff", "--patch", "--no-relative", "--no-color", "--no-ext-diff", "--no-textconv", "--src-prefix=a/", "--dst-prefix=b/",
 		"--output-indicator-new=+", "--output-indicator-old=-", "--output-indicator-context= ",
 		"--submodule=short", "--ignore-submodules=none", "--unified=4",
 	}
@@ -360,7 +399,7 @@ func gitDiff(ctx context.Context, source changeSource, revision string) (string,
 		args = append(args, revision)
 	default:
 		base := "HEAD"
-		if err := exec.CommandContext(ctx, "git", "rev-parse", "--verify", "--quiet", "HEAD").Run(); err != nil {
+		if err := gitCommand(ctx, "rev-parse", "--verify", "--quiet", "HEAD").Run(); err != nil {
 			if exit, ok := err.(*exec.ExitError); ok && exit.ExitCode() == 1 {
 				// An unborn branch can still have staged files. Hashing the empty
 				// tree works with either Git object format and writes no object.
@@ -377,10 +416,30 @@ func gitDiff(ctx context.Context, source changeSource, revision string) (string,
 	return title, patch, err
 }
 
+// gitDirectory selects a checkout for every Git operation belonging to one MCP request.
+type gitDirectory struct{}
+
+// gitCommand keeps Git and syntax lookups in the requested worktree without changing process state.
+func gitCommand(ctx context.Context, args ...string) *exec.Cmd {
+	cmd := exec.CommandContext(ctx, "git", args...)
+	cmd.Dir, _ = ctx.Value(gitDirectory{}).(string)
+	cmd.Env = append(cmd.Environ(), "GIT_OPTIONAL_LOCKS=0")
+	if cmd.Dir != "" {
+		cmd.Env = slices.DeleteFunc(cmd.Env, func(entry string) bool {
+			name, _, _ := strings.Cut(entry, "=")
+			switch strings.ToUpper(name) {
+			case "GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES":
+				return true
+			}
+			return false
+		})
+	}
+	return cmd
+}
+
 // gitOutput returns Git's output or a diagnostic identifying the failed command.
 func gitOutput(ctx context.Context, args ...string) ([]byte, error) {
-	cmd := exec.CommandContext(ctx, "git", args...)
-	cmd.Env = append(os.Environ(), "GIT_OPTIONAL_LOCKS=0")
+	cmd := gitCommand(ctx, args...)
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()

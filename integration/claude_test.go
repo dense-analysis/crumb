@@ -11,7 +11,13 @@ import (
 
 // TestClaudeCode loads the packaged plugin and drives Claude's tool loop through a local Messages endpoint.
 func TestClaudeCode(t *testing.T) {
-	a := newAgent(t, "claude", "mcp__plugin_crumb_crumb__", anthropicResponse)
+	newWorkspace(t).runClaude(t)
+}
+
+// runClaude reviews the staged document and returns the saved path for reuse.
+func (w workspace) runClaude(t *testing.T) string {
+	t.Helper()
+	a := w.newAgent(t, "claude", "mcp__plugin_crumb_crumb__", anthropicResponse)
 	a.env = append(a.env,
 		"CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1",
 		"DISABLE_AUTOUPDATER=1",
@@ -25,6 +31,7 @@ func TestClaudeCode(t *testing.T) {
 		"--allowedTools", "mcp__plugin_crumb_crumb", "--model", "claude-sonnet-4-6",
 		"--no-session-persistence", "--max-turns", "6", "--tools", "", "--", "/crumb-review staged --web")
 	a.check(t)
+	return a.saved
 }
 
 // anthropicResponse streams one Messages API tool call or a final text response to Claude Code or OpenCode.

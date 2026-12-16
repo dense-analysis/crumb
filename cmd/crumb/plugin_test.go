@@ -29,6 +29,7 @@ func hostID(t *testing.T, text string) string {
 // TestPluginStagedReview verifies host-only generation, local exclusions, patch recovery and reuse.
 func TestPluginStagedReview(t *testing.T) {
 	git := initTestRepo(t)
+	isolatePluginCache(t)
 	server := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
 		t.Error("plugin contacted a provider")
 	}))
@@ -106,6 +107,7 @@ func checkHostReview(t *testing.T, saved, path string, patch review.Patch, brief
 // TestPluginComparisons checks scope selection, abandoned requests and numbered repairs.
 func TestPluginComparisons(t *testing.T) {
 	git := initTestRepo(t)
+	cache := isolatePluginCache(t)
 	writePluginFile(t, "intro.txt", "before\n")
 	git("add", "intro.txt")
 	base := commitFixture(t, git)
@@ -137,12 +139,13 @@ func TestPluginComparisons(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	checkHostReview(t, saved, "review.crumb.diff", patch, "")
+	checkHostReview(t, saved, cachedReview(t, saved, cache), patch, "")
 }
 
 // TestPluginBatches checks that new requests append only fresh work and change the ID last.
 func TestPluginBatches(t *testing.T) {
 	git := initTestRepo(t)
+	isolatePluginCache(t)
 	const paragraph = "Read each chapter carefully and check every example before sending the book for publication.\n\n"
 	const last = "After reading the first draft, give the author detailed feedback about any errors in the book.\n"
 	writePluginFile(t, "book.md", strings.Repeat(paragraph, maxBatchSteps)+last)
@@ -191,19 +194,43 @@ func TestPluginView(t *testing.T) {
 	}
 	isolateDotenv(t)
 	t.Setenv("PATH", dir)
-	t.Setenv("XDG_CACHE_HOME", dir)
+	cache := isolatePluginCache(t)
 	conn := startPlugin(t)
 	const name = "-search example.crumb.diff"
 	writePluginFile(t, name, string(sample))
-	url := pluginCall(t, conn, "view", viewInput{Path: name}, false)
+	url := pluginCall(t, conn, "view", viewInput{Path: name, Mode: "web"}, false)
 	if !strings.HasPrefix(url, "http://127.0.0.1:") {
 		t.Fatalf("bad viewer link %q", url)
 	}
 	checkExampleViewer(t, url, sample)
+	checkOfflineViewer(t, conn, name, cache)
 	pluginCall(t, conn, "view", viewInput{Path: "unknown.crumb.diff"}, true)
 	after, err := os.ReadFile(name)
 	if err != nil || !bytes.Equal(after, sample) {
 		t.Fatal("view changed the review")
+	}
+}
+
+// checkOfflineViewer verifies that the portable page works without a repository or server.
+func checkOfflineViewer(t *testing.T, conn *agentClient, name, cache string) {
+	t.Helper()
+	pluginCall(t, conn, "view", viewInput{Path: name, Mode: "unknown"}, true)
+	input := viewInput{Path: name, Mode: "html"}
+	page := pluginCall(t, conn, "view", input, false)
+	if filepath.Dir(page) != cache || filepath.Ext(page) != ".html" {
+		t.Fatalf("unexpected offline path %q", page)
+	}
+	data, err := os.ReadFile(page)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"<style>", "<script>", "useDeferredSearchTerm", "useMemoizedNameFilter", "deferred.trim()"} {
+		if !bytes.Contains(data, []byte(want)) {
+			t.Errorf("page missing %s", want)
+		}
+	}
+	if got := pluginCall(t, conn, "view", input, false); got != page {
+		t.Errorf("second export moved to %q", got)
 	}
 }
 
@@ -238,31 +265,70 @@ func checkExampleViewer(t *testing.T, url string, sample review.Artifact) {
 	}
 }
 
-// TestPluginUpdate asks the host only for the delta since its previous saved review.
+// TestPluginUpdate checks delta reuse for a growing index and a moving branch comparison.
 func TestPluginUpdate(t *testing.T) {
+	t.Run("staged", func(t *testing.T) {
+		checkPluginUpdate(t, generateInput{Source: "staged"})
+	})
+	t.Run("comparison", func(t *testing.T) {
+		checkPluginUpdate(t, generateInput{Source: "comparison", Revision: "base...HEAD"})
+	})
+}
+
+// checkPluginUpdate interleaves two selections and reconnects before reviewing the next edit.
+func checkPluginUpdate(t *testing.T, input generateInput) {
+	t.Helper()
 	git := initTestRepo(t)
+	cache := isolatePluginCache(t)
+	if input.Source == "comparison" {
+		writePluginFile(t, "intro.md", "Introduction\n")
+		git("add", "intro.md")
+		commitFixture(t, git)
+		git("branch", "base")
+	}
+	add := func(name, contents string) {
+		t.Helper()
+		writePluginFile(t, name, contents+"\n")
+		git("add", name)
+		if input.Source == "comparison" {
+			commitFixture(t, git)
+		}
+	}
 	const original = "Inspect the first chapter thoroughly and read all of the footnotes before sending the draft back to the author."
 	const extra = "Check every code sample for consistency with the documentation before submitting the finished book for publication."
-	writePluginFile(t, "first.md", original+"\n")
-	git("add", "first.md")
-	input := generateInput{Source: "staged"}
+	add("first.md", original)
 	first := pluginClient(t)
 	batch := pluginCall(t, first, "generate", input, false)
 	reply := answerInput{ID: hostID(t, batch), Proposal: map[string]any{"1": "Inspect the first chapter."}}
-	pluginCall(t, first, "answer", reply, false)
+	saved := pluginCall(t, first, "answer", reply, false)
+	path := cachedReview(t, saved, cache)
+	// Working changes match the index in the staged case and are empty after a commit.
+	other := pluginCall(t, first, "generate", generateInput{Source: "working"}, false)
+	if input.Source == "staged" {
+		reply.ID = hostID(t, other)
+		other = pluginCall(t, first, "answer", reply, false)
+	}
+	if cachedReview(t, other, cache) == path {
+		t.Fatal("different selections share an output")
+	}
 
-	writePluginFile(t, "second.md", extra+"\n")
-	git("add", "second.md")
+	add("second.md", extra)
 	second := pluginClient(t)
 	delta := pluginCall(t, second, "generate", input, false)
 	if strings.Contains(delta, original) || !strings.Contains(delta, extra) {
 		t.Fatalf("expected only the new file: %s", delta)
 	}
 	reply = answerInput{ID: hostID(t, delta), Proposal: map[string]any{"1": "Check the samples."}}
-	saved := pluginCall(t, second, "answer", reply, false)
-	_, patch, err := gitDiff(t.Context(), "staged", "")
+	saved = pluginCall(t, second, "answer", reply, false)
+	_, patch, err := gitDiff(t.Context(), input.Source, input.Revision)
 	if err != nil {
 		t.Fatal(err)
 	}
-	checkHostReview(t, saved, "review.crumb.diff", patch, "Check the samples.")
+	checkHostReview(t, saved, path, patch, "Check the samples.")
+	if got := pluginCall(t, second, "generate", input, false); got != saved {
+		t.Fatalf("expected full reuse, got %q", got)
+	}
+	if files := git("ls-files", "--others"); files != "" {
+		t.Fatalf("plugin left files in the checkout: %s", files)
+	}
 }

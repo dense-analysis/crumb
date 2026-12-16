@@ -16,6 +16,7 @@ func TestUnstagedReview(t *testing.T) {
 		t.Fatalf("build: %s %v", out, err)
 	}
 	git := initTestRepo(t)
+	isolatePluginCache(t)
 	writePluginFile(t, "guide.txt", "committed\n")
 	git("add", "guide.txt")
 	commitFixture(t, git)

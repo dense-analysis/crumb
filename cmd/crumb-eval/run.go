@@ -256,13 +256,13 @@ func (b *binary) readVersion(file *os.File) {
 	}
 }
 
-// command prepares the generator process without exposing the judge credential.
+// command requests fresh previews for each trial without exposing the judge credential.
 func (r run) command(ctx context.Context, dir string, o options) *exec.Cmd {
 	effort := r.Effort
 	if effort == "default" {
 		effort = ""
 	}
-	cmd := exec.CommandContext(ctx, r.path, "-usage", "-diff", "-", "-model", r.Model, "-reasoning-effort", effort)
+	cmd := exec.CommandContext(ctx, r.path, "-no-cache", "-usage", "-diff", "-", "-model", r.Model, "-reasoning-effort", effort)
 	if o.requestTimeout != "" {
 		cmd.Args = append(cmd.Args, "-request-timeout", o.requestTimeout)
 	}

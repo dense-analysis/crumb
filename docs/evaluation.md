@@ -49,13 +49,15 @@ bin/crumb-eval -models gpt-6.2-sol,gpt-6.3-astra -efforts low -rounds 3
 
 This runs six reviews per distinct patch. For each run, CRUMB strips the
 reference previews and gives the generator the original patch in an empty
-working directory. References for the same patch share a generation and receive
-separate scores. To try a different language, append a
+working directory. The evaluator passes `-no-cache` to `crumb` so each model,
+effort and round gets fresh previews without reading or updating the review
+cache. Within a trial, references for the same patch share a generation and
+receive separate scores. To try a different language, append a
 [sample reference](../examples/languages/) such as
 `examples/languages/rust.crumb.diff`.
 
 Rebuild `bin/crumb` after changing the generator, or use `-crumb` to select a
-trusted executable. Add `-llm-log` for a
+trusted executable that supports `-no-cache`. Add `-llm-log` for a
 [private call log](generating-reviews.md#log-model-calls) per generation. Use
 `-request-timeout 5m` for a slow generator.
 

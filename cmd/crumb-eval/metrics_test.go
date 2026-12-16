@@ -83,14 +83,14 @@ func calibrationExamples(t *testing.T) []reference {
 
 const useful = `{"reason":"matches the reference","verdict":1}`
 
-// perfectJudge seeds a matching vector and supplies positive decisions for integration tests.
-func perfectJudge(t *testing.T, path string) *httptest.Server {
+// perfectJudge returns a positive judge and the temporary home containing the matching vector.
+func perfectJudge(t *testing.T, path string) (*httptest.Server, string) {
 	t.Helper()
 	cases, err := loadCases([]string{path})
 	if err != nil {
 		t.Fatal(err)
 	}
-	m := privateCache(t)
+	m, home := privateCacheWithRoot(t)
 	seedVector(t, m, cases[0].references[0].want, 1, 0)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Authorization") != "Bearer synthetic-judge" {
@@ -114,7 +114,7 @@ func perfectJudge(t *testing.T, path string) *httptest.Server {
 		}
 	}))
 	t.Cleanup(server.Close)
-	return server
+	return server, home
 }
 
 // judgeContent validates blind grading requests and reads the evidence separately from the instructions.

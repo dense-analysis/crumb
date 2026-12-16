@@ -25,6 +25,7 @@ func TestUpdateStagedReview(t *testing.T) {
 		t.Fatalf("build: %s %v", out, err)
 	}
 	git := initTestRepo(t)
+	isolatePluginCache(t)
 	stage := func(first, last string) {
 		t.Helper()
 		if err := os.WriteFile("guide.txt", []byte(first+"\n"+strings.Repeat("middle\n", 20)+last+"\n"), 0600); err != nil {
@@ -186,19 +187,19 @@ func TestReusedGroups(t *testing.T) {
 // TestOutputSafety checks that updating a review protects existing files on failure.
 func TestOutputSafety(t *testing.T) {
 	dir := t.TempDir()
-	if _, err := readOutput(filepath.Join(dir, ".env")); err == nil {
+	if _, err := (&destination{output: filepath.Join(dir, ".env")}).readOutput(); err == nil {
 		t.Fatal("accepted a reserved output path")
 	}
 	path := filepath.Join(dir, "review.diff")
 	if err := os.WriteFile(path, []byte("invalid"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := readOutput(path); err == nil {
+	if _, err := (&destination{output: path}).readOutput(); err == nil {
 		t.Fatal("accepted an invalid existing review")
 	}
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
-	if err := writeOutput(ctx, path, review.Review{}, nil); err == nil {
+	if err := (destination{output: path}).writeOutput(ctx, nil); err == nil {
 		t.Fatal("installed a canceled review")
 	}
 	if data, err := os.ReadFile(path); err != nil || string(data) != "invalid" {
@@ -468,5 +469,41 @@ func checkUnfinishedWork(t *testing.T, pending []review.File, reused reusedHunks
 	}
 	if len(pending) != 1 || work == nil || len(work.Blocks[0].Lines) != 2 || work.Blocks[0].Lines[1].Text != "pending" {
 		t.Fatal("failed to isolate the unfinished work")
+	}
+}
+
+// checkDiffCache exercises partial reuse and input isolation outside a Git checkout.
+func checkDiffCache(t *testing.T) {
+	isolateDotenv(t)
+	isolatePluginCache(t)
+	var calls atomic.Int32
+	server := stagedReviewServer(t, &calls)
+	defer server.Close()
+	t.Setenv("CRUMB_MODEL", "example")
+	t.Setenv("CRUMB_BASE_URL", server.URL)
+	t.Setenv("CRUMB_API_KEY", "synthetic-test-key")
+	const file = "example.diff"
+	const header = "--- a/guide.txt\n+++ b/guide.txt\n"
+	const last = "@@ -22,2 +22,2 @@\n context\n-old last\n+new last\n"
+	writePluginFile(t, file, header+"@@ -1 +1 @@\n-old first\n+new first\n"+last)
+	first := cliReview(t, nil, "-diff", file)
+	patch := header + "@@ -1 +1,2 @@\n-old first\n+new first revised\n+more\n" + strings.Replace(last, "+22", "+23", 1)
+	writePluginFile(t, file, patch)
+	next := cliReview(t, nil, "-diff", file)
+	checkUpdatedHunks(t, first, next)
+	if _, err := exec.Command("crumb", "-diff", file, "-no-cache", "-o", "copy.diff").Output(); err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command("crumb", "-diff", "-", "-json")
+	cmd.Stdin = strings.NewReader(patch)
+	if _, err := cmd.Output(); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("CRUMB_MODEL", "")
+	piped := cliReview(t, []byte(patch), "-diff", "-")
+	cached := cliReview(t, nil, "-diff", "./"+file)
+	if calls.Load() != 4 || piped.Files[0].Hunks[0].Blocks[0].Brief != "call 4 part 1" ||
+		cached.Files[0].Hunks[0].Blocks[0].Brief != "call 2 part 1" {
+		t.Fatalf("inputs shared previews or lost a cached result after %d calls", calls.Load())
 	}
 }
