@@ -1,0 +1,5 @@
+interface:
+  display_name: "CRUMB review"
+  short_description: "Generate, update or view a folded Git diff"
+  icon_small: "./assets/icon.svg"
+  icon_large: "./assets/icon.svg"

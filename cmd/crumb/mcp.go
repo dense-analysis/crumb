@@ -4,21 +4,35 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"sync"
+
+	"github.com/dense-analysis/crumb/plugins"
 )
 
 // CRUMB supports local stdio only, with a fixed set of tools and prompts.
 const mcpVersion = "2026-07-28"
 
-var mcpInfo = map[string]string{"name": "crumb", "version": "1.0.0"}
 var mcpCapabilities = mcpFields{"tools": mcpFields{}, "prompts": mcpFields{}}
 
 // mcpFields holds method-specific result fields before adding protocol metadata.
 type mcpFields map[string]any
+
+// mcpInfo advertises the offline icon during discovery without repeating it on each batch.
+func mcpInfo(discovery bool) mcpFields {
+	info := mcpFields{"name": "crumb", "title": "CRUMB", "version": "1.0.0"}
+	if discovery {
+		info["icons"] = []mcpFields{{
+			"src":      "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString(plugins.Icon),
+			"mimeType": "image/svg+xml", "sizes": []string{"any"},
+		}}
+	}
+	return info
+}
 
 // mcpRequest preserves numeric and string IDs exactly as sent by the host.
 type mcpRequest struct {
@@ -160,7 +174,7 @@ func (s *mcpServer) send(id json.RawMessage, result mcpFields, failure *mcpError
 func (p mcpParams) complete(result mcpFields) mcpFields {
 	if p.Meta.Version != "" && result != nil {
 		result["resultType"] = "complete"
-		result["_meta"] = mcpFields{"io.modelcontextprotocol/serverInfo": mcpInfo}
+		result["_meta"] = mcpFields{"io.modelcontextprotocol/serverInfo": mcpInfo(p.Name == "")}
 	}
 	return result
 }
@@ -174,7 +188,7 @@ func (p mcpParams) lookup(method string) (mcpFields, *mcpError) {
 		default:
 			p.Version = "2025-11-25"
 		}
-		return mcpFields{"protocolVersion": p.Version, "capabilities": mcpCapabilities, "serverInfo": mcpInfo}, nil
+		return mcpFields{"protocolVersion": p.Version, "capabilities": mcpCapabilities, "serverInfo": mcpInfo(true)}, nil
 	case "server/discover":
 		return mcpFields{"ttlMs": 0, "cacheScope": "public", "supportedVersions": []string{mcpVersion}, "capabilities": mcpCapabilities}, nil
 	case "ping":
@@ -224,6 +238,7 @@ func mcpText(text string) map[string]string {
 // mcpTool binds the public schema and the handler for one operation.
 type mcpTool struct {
 	Name        string                                                                 `json:"name"`        // Stable tool name.
+	Title       string                                                                 `json:"title"`       // Human-readable action for clients.
 	Description string                                                                 `json:"description"` // Instructions for the current model.
 	InputSchema mcpFields                                                              `json:"inputSchema"` // JSON schema of the input object.
 	call        func(*pluginSession, context.Context, json.RawMessage) (string, error) // Typed dispatch.
@@ -236,9 +251,9 @@ type mcpProperty struct {
 }
 
 // tool decodes arguments into the Go type expected by the bound method.
-func tool[T any](name, description string, required []string, properties map[string]mcpProperty, run func(*pluginSession, context.Context, T) (string, error)) mcpTool {
+func tool[T any](name, title, description string, required []string, properties map[string]mcpProperty, run func(*pluginSession, context.Context, T) (string, error)) mcpTool {
 	return mcpTool{
-		Name: name, Description: description,
+		Name: name, Title: title, Description: description,
 		InputSchema: mcpFields{"type": "object", "properties": properties, "required": required, "additionalProperties": false},
 		call: func(s *pluginSession, ctx context.Context, args json.RawMessage) (string, error) {
 			var input T

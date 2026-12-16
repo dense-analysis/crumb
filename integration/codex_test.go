@@ -9,6 +9,16 @@ import (
 	"testing"
 )
 
+// TestCodexDefault lets the MCP server select the viewer in the current environment.
+func TestCodexDefault(t *testing.T) {
+	newWorkspace(t).runCodex(t, "", "")
+}
+
+// TestCodexHTML checks that an offline review survives the session.
+func TestCodexHTML(t *testing.T) {
+	newWorkspace(t).runCodex(t, "html", " as offline HTML")
+}
+
 // TestCodexWeb exercises the explicit local browser flow through the Codex plugin.
 func TestCodexWeb(t *testing.T) {
 	newWorkspace(t).runCodex(t, "web", " --web")

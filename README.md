@@ -53,7 +53,14 @@ opencode plugin add 'github:dense-analysis/crumb#main::path:plugins/opencode'
 
 Restart your agent in a Git repository. Run `/crumb-review staged` in
 Claude Code or OpenCode, or `$crumb:crumb-review staged` in Codex.
-Repeat to update the review. Add `--web` for the [web viewer](docs/plugins.md).
+Repeat to update the cached review. Codex gives you a clickable link
+locally and an HTML file in Docker Sandboxes. In other agents, add
+`--web` for a [browser link](docs/plugins.md#view-a-review).
+
+In the Codex desktop app, use **Ask for changes** to [highlight lines in
+the diff][annotate] and request an edit or ask a question in context.
+
+[annotate]: docs/plugins.md#annotate-a-diff-in-codex
 
 ## Choose a model
 

@@ -179,6 +179,40 @@ func TestMCPDiscovery(t *testing.T) {
 	pluginCall(t, c, "generate", map[string]any{"source": "staged", "bogus": true}, true)
 }
 
+// TestMCPPresentation checks offline branding and action labels without repeating SVG data in tool results.
+func TestMCPPresentation(t *testing.T) {
+	c := pluginClient(t)
+	params := map[string]any{"_meta": map[string]string{"io.modelcontextprotocol/protocolVersion": mcpVersion}}
+	var catalog struct {
+		Tools []mcpTool `json:"tools"` // Actions available in the host.
+		Meta  struct {
+			Info struct {
+				Title string `json:"title"` // Server display name.
+				Icons []struct {
+					Src string `json:"src"` // Embedded image URL.
+				} `json:"icons"` // Artwork available without networking.
+			} `json:"io.modelcontextprotocol/serverInfo"` // Client-facing identity.
+		} `json:"_meta"` // Discovery metadata.
+	}
+	c.request(t, "tools/list", params, &catalog)
+	info := catalog.Meta.Info
+	if info.Title != "CRUMB" || len(info.Icons) != 1 || !strings.HasPrefix(info.Icons[0].Src, "data:image/svg+xml;base64,") {
+		t.Fatal("missing CRUMB title or offline icon")
+	}
+	for _, tool := range catalog.Tools {
+		if tool.Title == "" {
+			t.Errorf("missing action title for %s", tool.Name)
+		}
+	}
+	params["name"] = "view"
+	params["arguments"] = viewInput{Path: "invalid"}
+	var result json.RawMessage
+	c.request(t, "tools/call", params, &result)
+	if strings.Contains(string(result), "data:image/") {
+		t.Error("tool call repeated the discovery icon")
+	}
+}
+
 // TestMCPCancel ensures an interrupted tool never runs or sends a late reply.
 func TestMCPCancel(t *testing.T) {
 	var out strings.Builder

@@ -16,11 +16,26 @@ import (
 // viewMode selects a live browser session or a standalone page.
 type viewMode string
 
+// resolve selects offline HTML in Docker Sandboxes unless the caller chose a mode.
+func (mode viewMode) resolve(runDir string) viewMode {
+	if mode != "" {
+		return mode
+	}
+	// Codex can filter SBX_HOST_SESSION_ID out of the MCP server's environment.
+	if os.Getenv("SBX_HOST_SESSION_ID") != "" || realDir(filepath.Join(runDir, "sbx", "skills-shared")) {
+		return "html"
+	}
+	if info, err := os.Lstat(filepath.Join(runDir, "sandboxes-dockerd.pid")); err == nil && info.Mode().IsRegular() {
+		return "html"
+	}
+	return "web"
+}
+
 // viewInput names a review without bringing its contents into the conversation.
 type viewInput struct {
 	Path       string   `json:"path"`                 // Absolute or relative to the host.
 	Repository string   `json:"repository,omitempty"` // Optional checkout for a cached page.
-	Mode       viewMode `json:"mode,omitempty"`       // Optional offline viewer selection.
+	Mode       viewMode `json:"mode,omitempty"`       // Optional override for automatic viewer selection.
 }
 
 // open returns a regular review file ready to pipe into either viewer mode.
@@ -49,10 +64,10 @@ func (s *pluginSession) view(ctx context.Context, input viewInput) (string, erro
 	}
 	defer func() { _ = file.Close() }()
 
-	switch input.Mode {
+	switch input.Mode.resolve("/run") {
 	case "html":
 		return s.exportHTML(context.WithValue(ctx, gitDirectory{}, input.Repository), file)
-	case "", "web":
+	case "web":
 	default:
 		return "", errors.New("choose web or html")
 	}

@@ -61,7 +61,10 @@ Claude Code and Codex load the [review skill](plugins.md#review-changes).
 OpenCode's headless runner takes a plain request. All three must discover
 the tools, pass the staged change to the local model, cache its preview
 outside the working tree and serve the original patch byte for byte in
-the web viewer. Model quality and interactive keys need separate checks.
+the web viewer. Codex tests cover automatic viewer selection and explicit
+web and offline requests. They check the embedded viewer, preview and
+source after Codex exits. Model quality, desktop browser navigation and
+interactive keys need separate checks.
 
 `TestAgentHandoff` runs Claude Code, Codex and OpenCode in sequence with a
 shared checkout, a temporary home and a custom `XDG_CACHE_HOME`. Codex and

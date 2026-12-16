@@ -9,6 +9,8 @@
   "mcpServers": "./.mcp.json",
   "interface": {
     "displayName": "CRUMB",
-    "shortDescription": "Generate and explore expandable Git diffs"
+    "shortDescription": "Generate and explore expandable Git diffs",
+    "composerIcon": "./skills/crumb-review/assets/icon.svg",
+    "logo": "./.claude-plugin/icon.svg"
   }
 }

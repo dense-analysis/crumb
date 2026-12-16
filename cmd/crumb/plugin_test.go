@@ -182,6 +182,38 @@ func TestPluginInput(t *testing.T) {
 	}
 }
 
+// TestViewMode checks Docker-specific markers independently of the machine running the tests.
+func TestViewMode(t *testing.T) {
+	t.Setenv("SBX_HOST_SESSION_ID", "")
+	run := t.TempDir()
+	check := func(mode, want viewMode) {
+		t.Helper()
+		if got := mode.resolve(run); got != want {
+			t.Errorf("mode %q resolved to %q, want %q", mode, got, want)
+		}
+	}
+	// A local Docker installation does not imply a Docker Sandbox.
+	if err := os.Mkdir(filepath.Join(run, "docker"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	check("", "web")
+	check("html", "html")
+	t.Setenv("SBX_HOST_SESSION_ID", "synthetic")
+	check("", "html")
+	check("web", "web")
+	t.Setenv("SBX_HOST_SESSION_ID", "")
+	if err := os.MkdirAll(filepath.Join(run, "sbx", "skills-shared"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	check("", "html")
+	run = t.TempDir()
+	if err := os.WriteFile(filepath.Join(run, "sandboxes-dockerd.pid"), []byte("1"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	check("", "html")
+	check("unknown", "unknown")
+}
+
 // TestPluginView serves the example through the actual standalone viewer outside a repository.
 func TestPluginView(t *testing.T) {
 	sample, err := os.ReadFile("testdata/search.crumb.diff")
@@ -194,6 +226,7 @@ func TestPluginView(t *testing.T) {
 	}
 	isolateDotenv(t)
 	t.Setenv("PATH", dir)
+	t.Setenv("SBX_HOST_SESSION_ID", "synthetic")
 	cache := isolatePluginCache(t)
 	conn := startPlugin(t)
 	const name = "-search example.crumb.diff"
@@ -216,7 +249,7 @@ func checkOfflineViewer(t *testing.T, conn *agentClient, name, cache string) {
 	t.Helper()
 	pluginCall(t, conn, "view", viewInput{Path: name, Mode: "unknown"}, true)
 	input := viewInput{Path: name, Mode: "html"}
-	page := pluginCall(t, conn, "view", input, false)
+	page := pluginCall(t, conn, "view", viewInput{Path: name}, false)
 	if filepath.Dir(page) != cache || filepath.Ext(page) != ".html" {
 		t.Fatalf("unexpected offline path %q", page)
 	}

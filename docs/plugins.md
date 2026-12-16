@@ -31,6 +31,31 @@ $crumb:crumb-review main...HEAD --web
 $crumb:crumb-review review.crumb.diff
 ```
 
+The plugin, skill and MCP server provide CRUMB artwork for graphical
+clients. The tools also supply titles such as **Validate CRUMB previews**.
+Codex decides which icons and titles appear in the activity row and how
+it displays Thinking summaries. For longer reviews the skill asks the
+agent to post short progress updates in chat.
+
+#### Annotate a diff in Codex
+
+In the Codex desktop app, run `$crumb:crumb-review` without `--web`.
+When the built-in browser is available, Codex opens CRUMB's interactive
+HTML diff in the sidebar beside your chat.
+
+1. Select a file and click a folded preview to reveal the changed lines.
+2. Choose **Ask for changes** in the browser toolbar and highlight the
+   lines you want to discuss.
+3. Type a question or edit request and send the annotation to Codex.
+
+The annotation gives Codex the selected lines in context. For example,
+highlight a call to `write(temp)` and ask “What did this callback replace?
+Explain without editing.” To request a change, try “Add a test that checks
+the original file survives if this write fails.”
+
+After Codex edits the code, run `$crumb:crumb-review working` to review
+the result, including unstaged changes.
+
 ### OpenCode
 
 In OpenCode 2's terminal interface, press `q` to return from the viewer.
@@ -167,9 +192,17 @@ and [OpenCode][opencode-cache].
 
 ## View a review
 
-OpenCode can hand its terminal to `crumb-viewer` directly. Claude Code
-and Codex use an interactive terminal when one is available. For a
-remote terminal without forwarded ports, ask for offline HTML.
+Local Codex sessions show an **Open CRUMB review** link by default,
+including in the CLI. Graphical Codex also opens the built-in browser
+when available. Use `--web` for just the link. OpenCode hands its terminal
+to `crumb-viewer`. Claude Code uses an interactive terminal when available.
+
+In Docker Sandboxes, CRUMB returns standalone HTML instead. The MCP
+server checks for `SBX_HOST_SESSION_ID`, the `/run/sbx/skills-shared`
+directory or `/run/sandboxes-dockerd.pid`. The filesystem checks work
+when Codex filters environment variables. If none of these markers are
+present, CRUMB defaults to a local web link. For other remote sessions
+without port forwarding, ask for offline HTML.
 
 Open the HTML path in your browser. Cached pages survive agent exit.
 Refresh the tab after updating the same review. Both the HTML and the
