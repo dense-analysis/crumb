@@ -3,6 +3,12 @@
 # Command safety policy lives in .codex/rules/git-state.rules.
 
 default_permissions = "crumb"
+developer_instructions = """
+For CRUMB reviews in this project, default to staged changes. When the
+user omits the selection, including with `$crumb:crumb-review`, pass
+`source: "staged"` to `generate`. Honor explicit selections, Git revisions
+or ranges, and requests to open an existing review.
+"""
 
 [permissions.crumb]
 extends = ":workspace"
