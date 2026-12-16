@@ -107,7 +107,7 @@ type Settings struct {
 	write(new)
 	git("add", "--", "settings.go")
 	write(strings.Replace(new, "Enabled bool", "Enabled string", 1))
-	file := singleGitDiff(t, true)
+	file := singleGitDiff(t, "staged")
 	rows := file.Hunks[0].Blocks[0].Lines
 	source := &foldSyntax{path: file.Path(), lines: rows, blobs: syntaxBlobs(ctx, file)}
 	if source.blobs != [2]string{new, old} {
@@ -120,7 +120,7 @@ type Settings struct {
 	if got, ok := source.check(core, "Enabled bool", false); !ok || got != "\tEnabled bool" {
 		t.Fatalf("failed to validate a replacement in the staged struct: %q (%t)", got, ok)
 	}
-	workingFile := singleGitDiff(t, false)
+	workingFile := singleGitDiff(t, "working")
 	write(old)
 	want := strings.Replace(new, "Enabled bool", "Enabled string", 1)
 	if got := syntaxBlobs(ctx, workingFile); got != [2]string{want, old} {
@@ -172,9 +172,9 @@ func TestAgentRequestsSyntaxRepairAndKeepsOriginalRows(t *testing.T) {
 }
 
 // singleGitDiff reads the single modified file from the index or working tree.
-func singleGitDiff(t *testing.T, staged bool) review.File {
+func singleGitDiff(t *testing.T, source changeSource) review.File {
 	t.Helper()
-	_, patch, err := loadDiff(t.Context(), "", staged, "")
+	_, patch, err := loadDiff(t.Context(), "", source, "")
 	if err != nil {
 		t.Fatal(err)
 	}

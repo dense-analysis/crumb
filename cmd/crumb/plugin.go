@@ -29,9 +29,6 @@ func servePlugin(ctx context.Context) error {
 	return serveMCP(ctx, os.Stdin, os.Stdout)
 }
 
-// changeSource selects one of the supported Git comparisons.
-type changeSource string
-
 // generateInput describes the Git selection and review file in the host directory.
 type generateInput struct {
 	Source   changeSource `json:"source"`             // Input mode.
@@ -49,19 +46,19 @@ func (in generateInput) command() (reviewCommand, error) {
 		return o, errors.New("choose a .crumb.diff filename in the current directory")
 	}
 	switch in.Source {
-	case "working", "staged":
+	case "working", "staged", "unstaged":
 		if in.Revision != "" {
 			return o, errors.New("only comparison accepts a revision")
 		}
-		o.staged = in.Source == "staged"
 	case "comparison":
 		if in.Revision == "" {
 			return o, errors.New("supply a Git revision or range")
 		}
 		o.revision = in.Revision
 	default:
-		return o, errors.New("choose working, staged or comparison")
+		return o, errors.New("choose working, staged, unstaged or comparison")
 	}
+	o.source = in.Source
 	return o, nil
 }
 

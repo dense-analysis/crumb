@@ -137,7 +137,7 @@ func TestDotenvRejectsSensitiveInputs(t *testing.T) {
 func TestDotenvInputPaths(t *testing.T) {
 	isolateDotenv(t)
 	for _, name := range []string{".env", "nested/.env", `nested\.env`} {
-		if _, patch, err := loadDiff(context.Background(), name, false, ""); err == nil || patch != nil || !strings.Contains(err.Error(), "refusing") {
+		if _, patch, err := loadDiff(context.Background(), name, "working", ""); err == nil || patch != nil || !strings.Contains(err.Error(), "refusing") {
 			t.Fatal("accepted dotenv as patch input")
 		}
 		var call toolCall

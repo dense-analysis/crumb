@@ -13,6 +13,7 @@ it reviews tracked changes since HEAD. Run it again after more edits to
 
 ```text
 /crumb-review staged
+/crumb-review unstaged
 /crumb-review main...HEAD --web
 /crumb-review review.crumb.diff
 ```
@@ -25,6 +26,7 @@ Type `$` to pick the skill. Codex prefixes it with the plugin name.
 
 ```text
 $crumb:crumb-review staged
+$crumb:crumb-review unstaged
 $crumb:crumb-review main...HEAD --web
 $crumb:crumb-review review.crumb.diff
 ```
@@ -35,6 +37,7 @@ In OpenCode 2's terminal interface, press `q` to return from the viewer.
 
 ```text
 /crumb-review staged
+/crumb-review unstaged
 /crumb-review main...HEAD --web
 /crumb-review review.crumb.diff
 ```
@@ -43,6 +46,8 @@ In OpenCode 2's terminal interface, press `q` to return from the viewer.
 
 - `working` includes staged and unstaged changes to tracked files.
 - `staged` compares only the index to HEAD.
+- `unstaged` compares tracked files to the index, like `git diff`. It
+  excludes staged changes and untracked files.
 - A Git revision or range reviews that comparison. For example,
   `main...HEAD` starts at the merge base.
 - A `.crumb.diff` path opens a saved review without regenerating it.

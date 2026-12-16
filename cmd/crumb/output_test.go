@@ -123,7 +123,7 @@ func runStagedReview(t *testing.T, exe, path string, turns int) review.Review {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, want, err := loadDiff(t.Context(), "", true, "")
+	_, want, err := loadDiff(t.Context(), "", "staged", "")
 	if err != nil || !bytes.Equal(raw, want) {
 		t.Fatalf("output did not recover the exact staged diff: %v", err)
 	}

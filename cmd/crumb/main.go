@@ -40,8 +40,7 @@ func run(ctx context.Context) error {
 		return servePlugin(ctx)
 	}
 	var o reviewCommand
-	o.parse()
-	if err := o.validate(); err != nil {
+	if err := o.parse(); err != nil {
 		return err
 	}
 	if err := grammarfiles.Configure(); err != nil {
@@ -61,9 +60,12 @@ func run(ctx context.Context) error {
 	return plan.write(ctx, o)
 }
 
+// changeSource selects one of the supported Git comparisons.
+type changeSource string
+
 // reviewCommand selects the input, generation policy and output for one review.
 type reviewCommand struct {
-	staged     bool               // Read changes from the Git index.
+	source     changeSource       // Git selection when no diff file is supplied.
 	revision   string             // Git revision or comparison when supplied.
 	input      string             // Unified diff path, stdin marker or empty for Git.
 	output     string             // Annotated review destination.
@@ -78,9 +80,10 @@ type reviewCommand struct {
 	contextRef string             // Optional base commit for context lookups.
 }
 
-// parse registers the review flags and reads the command line.
-func (o *reviewCommand) parse() {
-	flag.BoolVar(&o.staged, "staged", false, "review only staged changes")
+// parse reads the command line and rejects conflicting input selections.
+func (o *reviewCommand) parse() error {
+	staged := flag.Bool("staged", false, "review only staged changes")
+	unstaged := flag.Bool("unstaged", false, "review only unstaged changes to tracked files")
 	flag.StringVar(&o.input, "diff", "", "read a unified diff from a file (use - for stdin)")
 	flag.StringVar(&o.output, "o", "-", "write an annotated patch to a file, reusing unchanged hunks (default stdout)")
 	flag.BoolVar(&o.showUsage, "usage", false, "write token totals as a final JSON line on stderr")
@@ -105,9 +108,29 @@ func (o *reviewCommand) parse() {
 	}
 	flag.Parse()
 	o.revision = flag.Arg(0)
+	modes := 0
+	for _, active := range []bool{o.input != "", *staged, *unstaged, flag.NArg() > 0} {
+		if active {
+			modes++
+		}
+	}
+	if modes > 1 || flag.NArg() > 1 {
+		return fmt.Errorf("choose one of -diff, -staged, -unstaged, or a revision or range")
+	}
+	switch {
+	case *staged:
+		o.source = "staged"
+	case *unstaged:
+		o.source = "unstaged"
+	case o.revision != "":
+		o.source = "comparison"
+	default:
+		o.source = "working"
+	}
+	return o.validate()
 }
 
-// validate checks resource limits and mutually exclusive input modes.
+// validate checks resource limits, logging and provider options.
 func (o reviewCommand) validate() error {
 	if o.jobs < 1 || o.jobs > 16 {
 		return fmt.Errorf("-jobs must be between 1 and 16")
@@ -117,15 +140,6 @@ func (o reviewCommand) validate() error {
 	}
 	if o.logContent && o.logPath == "" {
 		return fmt.Errorf("-llm-log-content requires -llm-log")
-	}
-	modes := 0
-	for _, active := range []bool{o.input != "", o.staged, flag.NArg() > 0} {
-		if active {
-			modes++
-		}
-	}
-	if modes > 1 || flag.NArg() > 1 {
-		return fmt.Errorf("choose one of -diff, -staged, or a revision or range")
 	}
 	return o.validateProvider()
 }
@@ -172,7 +186,7 @@ type reviewPlan struct {
 
 // prepare validates the patch and identifies which hunks need new previews.
 func (o reviewCommand) prepare(ctx context.Context, previous review.Review) (*reviewPlan, error) {
-	title, patch, err := loadDiff(ctx, o.input, o.staged, o.revision)
+	title, patch, err := loadDiff(ctx, o.input, o.source, o.revision)
 	if err != nil {
 		return nil, err
 	}
@@ -309,7 +323,7 @@ func (p *reviewPlan) write(ctx context.Context, o reviewCommand) error {
 }
 
 // loadDiff returns the review title and patch bytes from stdin, a file or Git.
-func loadDiff(ctx context.Context, input string, staged bool, revision string) (string, []byte, error) {
+func loadDiff(ctx context.Context, input string, source changeSource, revision string) (string, []byte, error) {
 	switch {
 	case input == "-":
 		patch, err := io.ReadAll(os.Stdin)
@@ -321,22 +335,24 @@ func loadDiff(ctx context.Context, input string, staged bool, revision string) (
 		return filepath.Base(input), patch, err
 	}
 
-	return gitDiff(ctx, staged, revision)
+	return gitDiff(ctx, source, revision)
 }
 
 // gitDiff requests a reproducible unified patch for the index, working tree or selected revision.
-func gitDiff(ctx context.Context, staged bool, revision string) (string, []byte, error) {
+func gitDiff(ctx context.Context, source changeSource, revision string) (string, []byte, error) {
 	title := "Working tree"
 	args := []string{
 		"diff", "--patch", "--no-color", "--no-ext-diff", "--no-textconv", "--src-prefix=a/", "--dst-prefix=b/",
 		"--output-indicator-new=+", "--output-indicator-old=-", "--output-indicator-context= ",
 		"--submodule=short", "--ignore-submodules=none", "--unified=4",
 	}
-	switch {
-	case staged:
+	switch source {
+	case "staged":
 		title = "Staged changes"
 		args = append(args, "--cached")
-	case revision != "":
+	case "unstaged":
+		title = "Unstaged changes"
+	case "comparison":
 		if strings.HasPrefix(revision, "-") {
 			return "", nil, fmt.Errorf("invalid revision %q", revision)
 		}

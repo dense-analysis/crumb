@@ -11,6 +11,7 @@ after [configuring a model](models.md).
 mkdir -p bin
 go run ./cmd/crumb > bin/working.crumb.diff
 go run ./cmd/crumb -staged -o bin/staged.crumb.diff
+go run ./cmd/crumb -unstaged -o bin/unstaged.crumb.diff
 go run ./cmd/crumb main...HEAD > bin/branch.crumb.diff
 go run ./cmd/crumb -diff original.diff > bin/review.crumb.diff
 git diff HEAD | go run ./cmd/crumb -diff - > bin/piped.crumb.diff
@@ -20,6 +21,9 @@ git diff HEAD | go run ./cmd/crumb -diff - > bin/piped.crumb.diff
   against `HEAD`. Untracked files are excluded.
 - `-staged` compares the index to `HEAD`. On an unborn branch the comparison
   starts with an empty tree.
+- `-unstaged` compares tracked files in the working tree to the index,
+  like `git diff`. If you stage a file and then edit it again, only the
+  later edits appear. Untracked files are excluded.
 - A revision or range goes **after** all flags. `main...HEAD` starts at the
   merge base of `main` and `HEAD`.
 - `-diff` reads a file, or stdin with `-`. Passing an existing CRUMB artifact

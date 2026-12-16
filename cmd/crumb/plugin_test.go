@@ -44,7 +44,7 @@ func TestPluginStagedReview(t *testing.T) {
 	writePluginFile(t, "SKILL.md", "private instructions\n")
 	git("add", "guide.md", "SKILL.md")
 	writePluginFile(t, "guide.md", "unstaged\n")
-	_, patch, err := gitDiff(t.Context(), true, "")
+	_, patch, err := gitDiff(t.Context(), "staged", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -133,7 +133,7 @@ func TestPluginComparisons(t *testing.T) {
 	proposal.ID = hostID(t, repair)
 	proposal.Proposal["parts"] = []modelPart{{ID: 1, Blocks: []modelBlock{{End: 2, Keep: true}}}}
 	saved := pluginCall(t, conn, "answer", proposal, false)
-	_, patch, err := gitDiff(t.Context(), false, input.Revision)
+	_, patch, err := gitDiff(t.Context(), input.Source, input.Revision)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -170,6 +170,7 @@ func TestPluginBatches(t *testing.T) {
 func TestPluginInput(t *testing.T) {
 	for _, in := range []generateInput{
 		{}, {Source: "comparison"}, {Source: "staged", Revision: "HEAD"},
+		{Source: "unstaged", Revision: "HEAD"},
 		{Source: "working", Output: "../outside.crumb.diff"}, {Source: "working", Output: "-"},
 	} {
 		if _, err := in.command(); err == nil {
@@ -259,7 +260,7 @@ func TestPluginUpdate(t *testing.T) {
 	}
 	reply = answerInput{ID: hostID(t, delta), Proposal: map[string]any{"1": "Check the samples."}}
 	saved := pluginCall(t, second, "answer", reply, false)
-	_, patch, err := gitDiff(t.Context(), true, "")
+	_, patch, err := gitDiff(t.Context(), "staged", "")
 	if err != nil {
 		t.Fatal(err)
 	}
