@@ -2,7 +2,6 @@ package syntax
 
 var htmlRules = rules{
 	aliases: []string{".htm", ".xhtml"},
-	lexer:   "HTML",
 	indent:  "  ",
 	groups:  tagAttributes,
 }

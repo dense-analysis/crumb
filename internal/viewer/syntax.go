@@ -3,41 +3,15 @@ package viewer
 import (
 	"strings"
 
-	"github.com/alecthomas/chroma/v2"
 	"github.com/dense-analysis/crumb/internal/viewer/syntax"
 )
 
-// syntaxSpan is a contiguous stretch of text with one highlight style.
-type syntaxSpan struct {
-	Class string // Token style, empty for unstyled text.
-	Text  string // Original characters covered by this style.
-}
-
-// syntaxSpans returns styled spans that preserve the original text in order.
-func syntaxSpans(path, source string) []syntaxSpan {
-	var spans []syntaxSpan
-	var content strings.Builder
-	for _, t := range syntax.Tokens(path, source) {
-		class := ""
-		switch t.Type.Category() {
-		case chroma.Keyword:
-			class = "kw"
-		case chroma.Comment:
-			class = "comment"
-		case chroma.Literal:
-			class = "literal"
-		case chroma.Name:
-			if t.Type == chroma.NameFunction || t.Type == chroma.NameBuiltin || t.Type == chroma.NameClass {
-				class = "symbol"
-			}
-		}
-		content.WriteString(t.Value)
-		spans = append(spans, syntaxSpan{class, t.Value})
+// syntaxSpans falls back to a plain row when the grammar supplies no tokens.
+func syntaxSpans(path, source string) []syntax.Token {
+	if tokens := syntax.Tokens(path, source); len(tokens) > 0 {
+		return tokens
 	}
-	if content.String() != source {
-		return []syntaxSpan{{Text: source}}
-	}
-	return spans
+	return []syntax.Token{{Text: source}}
 }
 
 // previewCode returns the display layout for a code preview without changing the saved review.
@@ -54,13 +28,13 @@ func terminalSyntax(path, source, base string) string {
 	for _, span := range syntaxSpans(path, source) {
 		var color string
 		switch span.Class {
-		case "kw":
+		case syntax.Keyword:
 			color = "38;2;204;165;249"
-		case "literal":
+		case syntax.Literal:
 			color = "38;2;157;223;182"
-		case "comment":
+		case syntax.Comment:
 			color = "38;2;151;168;160"
-		case "symbol":
+		case syntax.Symbol:
 			color = "38;2;145;193;244"
 		}
 		if color != "" {

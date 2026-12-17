@@ -8,7 +8,6 @@ import (
 
 var dockerfileRules = rules{
 	aliases: []string{"dockerfile", "containerfile", ".dockerfile"},
-	lexer:   "Docker",
 	layout:  formatDockerfile,
 }
 

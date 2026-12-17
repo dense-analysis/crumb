@@ -4,7 +4,6 @@ import "github.com/odvcencio/gotreesitter"
 
 var bashRules = rules{
 	aliases:      []string{".bash", ".sh", ".zsh", ".ksh", ".bashrc", ".zshrc", ".profile"},
-	lexer:        "Bash",
 	continuation: " \\",
 	groups:       map[string]groupRule{"program": shellCommand},
 }

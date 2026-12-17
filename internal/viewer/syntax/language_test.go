@@ -5,17 +5,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alecthomas/chroma/v2/lexers"
 	"github.com/odvcencio/gotreesitter/grammars"
 )
 
-// TestRegisteredRules checks each explicit language and lexer name against the bundled catalogues.
+// TestRegisteredRules checks the grammar and filename aliases for each explicit language.
 func TestRegisteredRules(t *testing.T) {
 	for name, r := range byName {
 		checkGrammar(t, name, r)
-		if r.lexer != "" && lexers.Get(r.lexer) == nil {
-			t.Errorf("unknown lexer %q for %s", r.lexer, name)
-		}
 		for _, alias := range r.aliases {
 			if got := fileRule(alias); got != name {
 				t.Errorf("%s picked %s instead of %s", alias, got, name)
@@ -27,13 +23,12 @@ func TestRegisteredRules(t *testing.T) {
 // checkGrammar catches unknown node names before a language silently loses a layout rule.
 func checkGrammar(t *testing.T, name string, r rules) {
 	t.Helper()
-	switch name {
-	case "visual_basic", "fortran_fixed", "coq":
-		return
-	}
 	entry := grammars.DetectLanguageByName(name)
 	if entry == nil {
 		t.Fatalf("unknown grammar %q", name)
+	}
+	if entry.HighlightQuery == "" {
+		t.Errorf("%s grammar has no highlight query", name)
 	}
 	for kind := range r.groups {
 		if !slices.Contains(entry.Language().SymbolNames, kind) {
@@ -82,7 +77,7 @@ func TestLongCalls(t *testing.T) {
 	const extensions = `
 		adb awk bzl c cairo cpp cr cs cu d dart elm erl ex fs gd glsl groovy
 		ha hlsl hs hx ino java jl js kt lua luau ml mm mojo nim odin pas php
-		pl pro py R rb rs scala sol sql swift tf ts v vb vhd wgsl zig
+		pl pro py R rb rs scala sol sql swift tf ts v vhd wgsl zig
 	`
 	for _, ext := range strings.Fields(extensions) {
 		t.Run(ext, func(t *testing.T) {
@@ -103,23 +98,35 @@ func TestLongCalls(t *testing.T) {
 	}
 }
 
+// TestUnsupportedLanguages checks that unsupported files keep their original layout and plain text.
+func TestUnsupportedLanguages(t *testing.T) {
+	const call = "configureEditor(primaryFileSelection, secondaryFileSelection, maximumEditorBufferSize, enabledFileTypes)"
+	for _, ext := range []string{"coq", "vb", "vbnet", "f", "FOR", "ftn", "f77", "unknown_crumb"} {
+		path := "app." + ext
+		if tokens := Tokens(path, call); len(tokens) != 0 {
+			t.Errorf("unexpected highlighting for %s: %+v", path, tokens)
+		}
+		if got := Format(path, call); got != call {
+			t.Errorf("%s unexpectedly formatted as %q", path, got)
+		}
+	}
+}
+
 // TestNonCodeAndUnsupportedLayouts ensures uncertain or already laid out snippets are left untouched.
 func TestNonCodeAndUnsupportedLayouts(t *testing.T) {
 	const call = "configureEditor(primaryFileSelection, secondaryFileSelection, maximumEditorBufferSize, enabledFileTypes)"
 	for path, source := range map[string]string{
-		"app.unknown_crumb": call,
-		"app.s":             ".ascii " + call,
-		"app.cbl":           "       DISPLAY " + call,
-		"app.md":            "See `" + call + "` for the arguments.",
-		"app.py":            call + "  # keep comment",
-		"app.go":            "// " + call,
-		"app.js":            `const help = "` + call + `";`,
-		"app.ts":            call + "\n",
-		"app.scala":         "call(one, two)",
-		"app.f":             "      call " + call,
-		"app.rb":            strings.Repeat(" ", maxBytes) + call,
-		"app.sh":            "echo '" + call + "' | cat",
-		"app.vb":            call + " ' keep comment",
+		"app.s":     ".ascii " + call,
+		"app.cbl":   "       DISPLAY " + call,
+		"app.md":    "See `" + call + "` for the arguments.",
+		"app.py":    call + "  # keep comment",
+		"app.go":    "// " + call,
+		"app.js":    `const help = "` + call + `";`,
+		"app.ts":    call + "\n",
+		"app.scala": "call(one, two)",
+		"app.f":     "      call " + call,
+		"app.rb":    strings.Repeat(" ", maxBytes) + call,
+		"app.sh":    "echo '" + call + "' | cat",
 	} {
 		if got := Format(path, source); got != source {
 			t.Errorf("%s unexpectedly formatted as %.150q", path, got)

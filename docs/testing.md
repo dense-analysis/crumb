@@ -97,9 +97,9 @@ tables like the binaries themselves. For independently movable executables, use
 `go install -trimpath -ldflags="-s -w" ./cmd/crumb ./cmd/crumb-viewer`, which
 embeds all grammars in each program.
 
-In a Linux amd64 build with Go 1.27.5, the agent used 19.5 MB, the viewer 28.0
-MB and the evaluator 8.3 MB. The 206 shared grammar tables added 16.3 MB,
-bringing the release to 72.2 MB. The
+In a Linux amd64 build with Go 1.27.5, the agent used 19.7 MB, the viewer 24.5
+MB and the evaluator 8.7 MB. The 206 shared grammar tables added 16.3 MB,
+bringing the binaries and tables to 69.2 MB. The
 [local evaluation cache](evaluation.md#local-embeddings-and-negation) is
 separate. Use `go version -m bin/release/crumb-viewer` to see which modules a
 particular executable links.

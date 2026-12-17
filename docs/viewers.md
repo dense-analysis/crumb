@@ -20,18 +20,21 @@ extensions, compound suffixes such as `.fs.glsl`, and names such as
 snippet can help select the language. For example, `plot(x, y)` in a `.m` file
 uses MATLAB and `[controller openDocument:file];` uses Objective-C.
 
-Both viewers use the bundled Chroma lexers and can use a Tree-sitter highlight
-query when a lexer is unavailable. Highlighting works independently of preview
-formatting. A language can have colours even when a
-snippet cannot be reformatted.
+Both viewers use the bundled Tree-sitter highlight queries. A snippet can
+have colours even when it cannot be reformatted. Files without a matching
+grammar or highlight query appear as plain text.
+
+Visual Basic (`.vb`, `.vbnet`), Coq (`.coq`) and fixed-form Fortran (`.f`,
+`.for`, `.ftn`, `.f77`) keep their original layout and appear as plain text.
+The viewers treat `.v` files as V or Verilog. Free-form Fortran files such as
+`.f90` support highlighting and preview formatting.
 
 Single-line code previews wider than 76 columns can break across lines. The
 viewer uses the language's parser to find lists and check the result.
 Individual languages also have rules for constructs such as SQL columns, HTML
 and JSX attributes, CSS declarations, Lisp forms, JSON objects and shell
 commands. Go calls get the trailing comma required by a multiline call. Simple
-shell commands get continuation backslashes. Visual Basic .NET calls use a
-token check for implicit line continuation.
+shell commands get continuation backslashes.
 
 Already multiline previews, prose, unknown formats and snippets that fail
 validation keep their layout and wrap visually. Lines longer than 8 KiB skip
@@ -43,7 +46,7 @@ diff rows and the saved review keep their exact text.
 Keep each language's rules in its own `.go` file under
 [`internal/viewer/syntax`](../internal/viewer/syntax/). For example,
 [`typescript.go`](../internal/viewer/syntax/typescript.go) defines TypeScript's
-filename aliases, lexer and wrapper for parsing fragments. Put any
+filename aliases and a wrapper for parsing fragments. Put any
 language-specific formatting helpers in the same file, as
 [`go.go`](../internal/viewer/syntax/go.go) does for trailing commas.
 

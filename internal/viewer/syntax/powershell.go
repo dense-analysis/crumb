@@ -7,7 +7,6 @@ import (
 )
 
 var powershellRules = rules{
-	lexer:        "PowerShell",
 	ignore:       func(kind, text string) bool { return kind == "command_argument_sep" },
 	continuation: " \x60",
 	groups:       map[string]groupRule{"command_elements": parameters},

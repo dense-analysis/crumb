@@ -1,7 +1,6 @@
 package syntax
 
 var cssRules = rules{
-	lexer:  "CSS",
 	indent: "  ",
 	groups: declarations,
 }

@@ -3,52 +3,65 @@ package syntax
 import (
 	"strings"
 	"sync"
+	"time"
 
-	"github.com/alecthomas/chroma/v2"
 	"github.com/odvcencio/gotreesitter"
-	"github.com/odvcencio/gotreesitter/grammars"
 )
 
-// Tokens selects a highlighter for one row and skips oversized inputs before language detection.
-func Tokens(path, source string) []chroma.Token {
-	if len(source) == 0 || len(source) > maxBytes {
-		return nil
-	}
-	lang := forFile(path, source)
-	if lang.lexerImpl == nil {
-		return grammarTokens(lang.entry, source)
-	}
-	return tokenize(lang.lexerImpl, source)
-}
+// Class identifies a shared terminal and browser style, with the empty value for plain text.
+type Class string
 
-// tokenize extracts one snippet with the supplied lexer and leaves failures unstyled.
-func tokenize(lexer chroma.Lexer, source string) []chroma.Token {
-	tokens, err := lexer.Tokenise(&chroma.TokeniseOptions{State: "root"}, source)
-	if err != nil {
-		return nil
-	}
-	return tokens.Tokens()
+const (
+	Keyword Class = "kw"
+	Comment Class = "comment"
+	Literal Class = "literal"
+	Symbol  Class = "symbol"
+)
+
+// Token is a contiguous part of the original source with one highlight style.
+type Token struct {
+	Class Class  // Colour category selected by the grammar capture.
+	Text  string // Exact source bytes covered by this token.
 }
 
 // highlighter serializes access to a grammar's reusable parser and highlight buffers.
 type highlighter struct {
-	mu     sync.Mutex                // Guards both initialization and mutable query results.
+	mu     sync.Mutex                // Guards the parser and mutable query results.
 	once   sync.Once                 // Compiles the query on its first use.
 	engine *gotreesitter.Highlighter // Nil if the grammar has no usable highlight query.
 }
 
-var highlighters sync.Map // Grammar name to lazily compiled highlighter.
+// highlighterCache shares a parser per grammar with a common time limit for each row.
+type highlighterCache struct {
+	engines sync.Map      // Grammar name to lazily compiled highlighter.
+	timeout time.Duration // Time limit for parsing a row.
+}
 
-// grammarTokens uses the bundled highlight query for languages without a Chroma lexer.
-func grammarTokens(entry *grammars.LangEntry, source string) []chroma.Token {
+var highlighters = highlighterCache{timeout: 20 * time.Millisecond}
+
+// Tokens highlights a row with its bundled grammar and returns nil when highlighting is unavailable.
+func Tokens(path, source string) []Token {
+	return highlighters.tokens(path, source)
+}
+
+// tokens skips oversized inputs before loading a grammar and reuses its compiled query across rows.
+func (c *highlighterCache) tokens(path, source string) []Token {
+	if len(source) == 0 || len(source) > maxBytes {
+		return nil
+	}
+	entry := forFile(path, source).entry
 	if entry == nil || entry.HighlightQuery == "" {
 		return nil
 	}
-	value, _ := highlighters.LoadOrStore(entry.Name, &highlighter{})
+	value, _ := c.engines.LoadOrStore(entry.Name, &highlighter{})
 	h := value.(*highlighter)
 	h.once.Do(func() {
-		h.engine, _ = gotreesitter.NewHighlighter(entry.Language(), entry.HighlightQuery,
-			gotreesitter.WithHighlighterTimeoutMicros(20000))
+		limit := gotreesitter.WithHighlighterTimeoutMicros(uint64(c.timeout.Microseconds()))
+		h.engine, _ = entry.NewHighlighter(limit)
+		if h.engine != nil {
+			// Build lazy parser tables before they can exhaust the first row's time limit.
+			h.engine.Highlight([]byte("x"))
+		}
 	})
 	if h.engine == nil {
 		return nil
@@ -59,8 +72,8 @@ func grammarTokens(entry *grammars.LangEntry, source string) []chroma.Token {
 }
 
 // captureTokens fills unstyled gaps so a grammar's captures preserve every byte of the row.
-func captureTokens(source string, ranges []gotreesitter.HighlightRange) []chroma.Token {
-	var tokens []chroma.Token
+func captureTokens(source string, ranges []gotreesitter.HighlightRange) []Token {
+	var tokens []Token
 	pos := 0
 	for _, span := range ranges {
 		start, end := int(span.StartByte), int(span.EndByte)
@@ -68,29 +81,29 @@ func captureTokens(source string, ranges []gotreesitter.HighlightRange) []chroma
 			return nil
 		}
 		if pos < start {
-			tokens = append(tokens, chroma.Token{Type: chroma.Text, Value: source[pos:start]})
+			tokens = append(tokens, Token{Text: source[pos:start]})
 		}
-		tokens = append(tokens, chroma.Token{Type: captureType(span.Capture), Value: source[start:end]})
+		tokens = append(tokens, Token{Class: captureClass(span.Capture), Text: source[start:end]})
 		pos = end
 	}
 	if pos < len(source) {
-		tokens = append(tokens, chroma.Token{Type: chroma.Text, Value: source[pos:]})
+		tokens = append(tokens, Token{Text: source[pos:]})
 	}
 	return tokens
 }
 
-// captureType maps related grammar capture names to the viewer's shared colour categories.
-func captureType(capture string) chroma.TokenType {
+// captureClass maps related grammar capture names to the viewer's shared colour categories.
+func captureClass(capture string) Class {
 	kind, _, _ := strings.Cut(capture, ".")
 	switch kind {
 	case "keyword", "conditional", "repeat", "include", "exception", "storage":
-		return chroma.Keyword
+		return Keyword
 	case "comment":
-		return chroma.Comment
+		return Comment
 	case "string", "number", "character", "boolean", "float", "constant":
-		return chroma.Literal
+		return Literal
 	case "function", "method", "constructor", "type", "tag", "property", "attribute":
-		return chroma.NameFunction
+		return Symbol
 	}
-	return chroma.Text
+	return ""
 }

@@ -5,6 +5,7 @@ import (
 	"unicode/utf16"
 
 	"github.com/dense-analysis/crumb/internal/review"
+	"github.com/dense-analysis/crumb/internal/viewer/syntax"
 )
 
 // webRow is a searchable row delivered to the browser.
@@ -22,9 +23,9 @@ type webRow struct {
 
 // webStyle applies a syntax class to a range of browser text.
 type webStyle struct {
-	Start int    `json:"start"` // First UTF-16 code unit of the styled range.
-	End   int    `json:"end"`   // UTF-16 offset immediately after the range.
-	Class string `json:"class"` // Syntax class used to select the token colour.
+	Start int          `json:"start"` // First UTF-16 code unit of the styled range.
+	End   int          `json:"end"`   // UTF-16 offset immediately after the range.
+	Class syntax.Class `json:"class"` // Syntax class used to select the token colour.
 }
 
 // highlight appends syntax ranges in UTF-16 units for the browser.

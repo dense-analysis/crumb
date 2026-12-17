@@ -3,7 +3,6 @@ package syntax
 import "strings"
 
 var matlabRules = rules{
-	lexer:        "Matlab",
 	redirect:     objectiveC,
 	wrapper:      wrapper{after: "\n"},
 	ignore:       func(kind, text string) bool { return kind == "line_continuation" },

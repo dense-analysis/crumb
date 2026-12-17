@@ -7,7 +7,6 @@ import (
 
 var jsonRules = rules{
 	aliases:  []string{".ipynb", ".jsonld", ".ndjson", ".geojson", ".topojson", ".har"},
-	lexer:    "JSON",
 	layout:   formatJSON,
 	redirect: callPreview,
 }

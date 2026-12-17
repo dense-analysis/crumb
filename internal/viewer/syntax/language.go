@@ -6,22 +6,18 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/alecthomas/chroma/v2"
-	"github.com/alecthomas/chroma/v2/lexers"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/odvcencio/gotreesitter/grammars"
 )
 
 const (
 	width    = 76   // Maximum display columns before a preview is considered for reflow.
-	maxBytes = 8192 // Maximum input size for lexing or parsing a single snippet.
+	maxBytes = 8192 // Maximum input size for parsing a single snippet.
 )
 
 // rules supplements the filename and syntax information supplied by the bundled grammars.
 type rules struct {
 	aliases      []string                     // Extra filenames or extensions, including overrides for ambiguous matches.
-	lexer        string                       // Explicit Chroma lexer when its filename match is missing or ambiguous.
-	grammarOnly  bool                         // Skip unrelated lexers that happen to match this filename.
 	redirect     func(string) string          // Alternate filename for recognizable snippets in mixed-use files.
 	wrapper      wrapper                      // Surrounding declaration or statement needed to parse a fragment.
 	layout       func(string) string          // Dedicated formatter for languages with their own validation.
@@ -31,11 +27,10 @@ type rules struct {
 	indent       string                       // Indentation per level, defaulting to four spaces.
 }
 
-// language shares the lexer and preview rules selected for a file.
+// language shares the grammar and preview rules selected for a file.
 type language struct {
-	rules                         // Layout and detection policy for this syntax.
-	entry     *grammars.LangEntry // Optional parser for comparing preview syntax.
-	lexerImpl chroma.Lexer        // Preferred token source for individual diff rows.
+	rules                     // Layout and detection policy for this syntax.
+	entry *grammars.LangEntry // Grammar for highlighting and layout, nil for plain text.
 }
 
 var files sync.Map // Basename to resolved language, including unknown file types.
@@ -60,47 +55,22 @@ func lookup(base string) *language {
 	return found.(*language)
 }
 
-// detect combines explicit filename overrides with the full grammar and lexer catalogues.
+// detect combines explicit filename overrides with the bundled grammar catalogue.
 func detect(base string) *language {
 	lower := strings.ToLower(base)
-	name := fileRule(lower)
 	var entry *grammars.LangEntry
-	if name != "" {
+	if name := fileRule(lower); name != "" {
 		entry = grammars.DetectLanguageByName(name)
-	} else {
+	} else if !fixedFormFortran(lower) {
 		entry = grammars.DetectLanguage(base)
 		if entry == nil {
 			entry = grammars.DetectLanguage(lower)
 		}
-		if entry != nil {
-			name = entry.Name
-		}
 	}
-	lang := &language{entry: entry, rules: byName[name]}
-	lang.lexerImpl = lang.findLexer(base)
-	return lang
-}
-
-// findLexer prefers exact filename matches and falls back to the parser's language name.
-func (l *language) findLexer(base string) chroma.Lexer {
-	if l.grammarOnly {
-		return nil
+	if entry == nil {
+		return &language{}
 	}
-	if l.lexer != "" {
-		return lexers.Get(l.lexer)
-	}
-	if lexer := lexers.Match(base); lexer != nil {
-		return lexer
-	}
-	if lower := strings.ToLower(base); lower != base {
-		if lexer := lexers.Match(lower); lexer != nil {
-			return lexer
-		}
-	}
-	if l.entry != nil {
-		return lexers.Get(l.entry.Name)
-	}
-	return nil
+	return &language{entry: entry, rules: byName[entry.Name]}
 }
 
 // Format lays out long single-line previews and preserves the original text on uncertainty.

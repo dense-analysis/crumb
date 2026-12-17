@@ -4,7 +4,6 @@ import "strings"
 
 var puppetRules = rules{
 	aliases: []string{".puppet"},
-	lexer:   "Puppet",
 	indent:  "  ",
 }
 

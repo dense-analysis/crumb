@@ -1,7 +1,6 @@
 package syntax
 
 var clojureRules = rules{
-	lexer:  "Clojure",
 	indent: "  ",
 	groups: map[string]groupRule{
 		"list_lit": children(1, true),

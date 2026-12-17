@@ -1,15 +1,19 @@
 package syntax
 
 import (
+	"slices"
 	"strings"
 	"testing"
+	"time"
 
-	"github.com/alecthomas/chroma/v2"
+	"github.com/odvcencio/gotreesitter"
 )
 
-// TestSyntaxHighlighting checks both lexer and grammar colours without losing source characters.
+// TestSyntaxHighlighting checks grammar colours without losing source characters.
 func TestSyntaxHighlighting(t *testing.T) {
 	t.Parallel()
+	// Race instrumentation can take longer than the interactive time limit even on short rows.
+	cache := highlighterCache{timeout: time.Second}
 	for _, tc := range []struct {
 		path    string // Language selected by this filename.
 		line    string // One diff row.
@@ -19,22 +23,52 @@ func TestSyntaxHighlighting(t *testing.T) {
 		{"card.tsx", "const label = \"café ☕\"", "const"},
 		{"scripts/preflight.ps1", "return 0", "return"},
 		{"Main.csx", "return true;", "return"},
-		{"app.vb", "Return \"π\"", "Return"},
+		{"main.go", "return \"π\"", "return"},
 	} {
 		t.Run(tc.path, func(t *testing.T) {
 			t.Parallel()
 			var source strings.Builder
 			var found bool
-			for _, token := range Tokens(tc.path, tc.line) {
-				source.WriteString(token.Value)
-				if token.Type.Category() == chroma.Keyword && token.Value == tc.keyword {
+			tokens := cache.tokens(tc.path, tc.line)
+			for _, token := range tokens {
+				source.WriteString(token.Text)
+				if token.Class == Keyword && token.Text == tc.keyword {
 					found = true
 				}
 			}
 			if !found || source.String() != tc.line {
-				t.Errorf("expected %q keyword and exact text in %+v", tc.keyword, Tokens(tc.path, tc.line))
+				t.Errorf("expected %q keyword and exact text in %+v", tc.keyword, tokens)
 			}
 		})
+	}
+}
+
+// TestTokenClasses checks the shared viewer styles on a fragment with gaps between captures.
+func TestTokenClasses(t *testing.T) {
+	tokens := Tokens("main.go", "var number int = 42 // π")
+	for _, want := range []Token{
+		{Class: Keyword, Text: "var"},
+		{Class: Symbol, Text: "int"},
+		{Class: Literal, Text: "42"},
+		{Class: Comment, Text: "// π"},
+	} {
+		if !slices.Contains(tokens, want) {
+			t.Errorf("missing %+v in %+v", want, tokens)
+		}
+	}
+}
+
+// TestInvalidCaptures rejects incomplete results when a grammar returns inconsistent byte ranges.
+func TestInvalidCaptures(t *testing.T) {
+	first := gotreesitter.HighlightRange{StartByte: 0, EndByte: 6, Capture: "keyword"}
+	for _, bad := range []gotreesitter.HighlightRange{
+		{StartByte: 5, EndByte: 8},
+		{StartByte: 6, EndByte: 6},
+		{StartByte: 7, EndByte: 9},
+	} {
+		if tokens := captureTokens("return 1", []gotreesitter.HighlightRange{first, bad}); tokens != nil {
+			t.Errorf("accepted invalid range %+v", bad)
+		}
 	}
 }
 

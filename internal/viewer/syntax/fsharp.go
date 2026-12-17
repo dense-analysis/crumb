@@ -4,7 +4,6 @@ import "github.com/odvcencio/gotreesitter"
 
 var fsharpRules = rules{
 	aliases: []string{".fs", ".fsi", ".fsx", ".fsharp"},
-	lexer:   "FSharp",
 	wrapper: wrapper{"let preview = ", "\n"},
 	indent:  "  ",
 	groups: map[string]groupRule{

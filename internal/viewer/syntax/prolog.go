@@ -4,7 +4,6 @@ import "github.com/odvcencio/gotreesitter"
 
 var prologRules = rules{
 	aliases: []string{".pro", ".prolog"},
-	lexer:   "Prolog",
 	wrapper: wrapper{after: ".\n"},
 	groups:  map[string]groupRule{"functional_notation": prologArguments},
 }

@@ -4,7 +4,6 @@ import "github.com/odvcencio/gotreesitter"
 
 var objcRules = rules{
 	aliases: []string{".mm"},
-	lexer:   "Objective-C",
 	wrapper: wrapper{"void preview() {\n", ";\n}"},
 	groups:  map[string]groupRule{"message_expression": messageArguments},
 }

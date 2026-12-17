@@ -4,7 +4,6 @@ import "github.com/odvcencio/gotreesitter"
 
 var graphqlRules = rules{
 	aliases: []string{".gql", ".graphqls"},
-	lexer:   "GraphQL",
 	indent:  "  ",
 	groups: map[string]groupRule{
 		"selection_set": graphqlFields,
