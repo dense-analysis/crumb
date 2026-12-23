@@ -34,7 +34,9 @@ func (w workspace) runCodex(t *testing.T, mode viewerMode, suffix string) {
 	if err := os.MkdirAll(home, 0700); err != nil {
 		t.Fatal(err)
 	}
-	a.env = append(a.env, "CODEX_HOME="+home)
+	// Codex's background catalog fetch can outlive the CLI and race TempDir
+	// cleanup. Allow local Git only and let the stub reject HTTPS fallbacks.
+	a.env = append(a.env, "CODEX_HOME="+home, "GIT_ALLOW_PROTOCOL=file", "HTTPS_PROXY="+a.url)
 	a.run(t, "codex", "plugin", "marketplace", "add", a.root)
 	a.run(t, "codex", "plugin", "add", "crumb@dense-analysis")
 	// Approve only this fixture's plugin tools in the noninteractive session.

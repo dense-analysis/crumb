@@ -1,7 +1,7 @@
 {
   "name": "crumb",
   "description": "Generate CRUMB diffs with Codex and explore saved reviews offline.",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "author": { "name": "Dense Analysis" },
   "homepage": "https://github.com/dense-analysis/crumb",
   "license": "AGPL-3.0-only",

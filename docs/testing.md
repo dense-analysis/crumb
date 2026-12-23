@@ -43,7 +43,10 @@ Package install scripts are disabled.
 The agents run in parallel with temporary homes and Git repositories.
 A local Go server simulates the model by streaming tool calls and a fixed
 preview through the Messages and Responses APIs. No account or paid
-inference is needed.
+inference is needed. The Codex fixture allows only local Git transfers
+and routes external HTTPS requests to the stub, which rejects them.
+This keeps background catalog downloads out of the temporary home
+while exercising the local marketplace and CRUMB plugin.
 
 With the three CLIs on your `PATH`, run the same tests locally.
 
