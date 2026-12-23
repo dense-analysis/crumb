@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"debug/buildinfo"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -9,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/dense-analysis/crumb/internal/review"
+	"github.com/dense-analysis/crumb/internal/version"
 )
 
 // TestReleaseTag checks that package versions are unambiguous and safe to use as filenames.
@@ -36,11 +38,11 @@ func TestReleasePackages(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Chdir(dir)
-	checkArchive(t, "crumb_*_source.tar.gz", "tar", "-tzf")
+	checkArchive(t, "crumb_"+version.String()+"_source.tar.gz", "tar", "-tzf")
 	for arch, rpmArch := range map[string]string{"amd64": "x86_64", "arm64": "aarch64"} {
-		checkArchive(t, "crumb_*_linux_"+arch+".tar.gz", "tar", "-tzf")
-		checkArchive(t, "crumb_*_darwin_"+arch+".tar.gz", "tar", "-tzf")
-		checkArchive(t, "crumb_*_windows_"+arch+".zip", "unzip", "-tq")
+		for _, system := range []string{"linux", "darwin", "windows"} {
+			checkBundle(t, target{system, arch})
+		}
 		checkArchive(t, "crumb-*."+rpmArch+".rpm", "rpmkeys", "--checksig", "--nosignature")
 		deb := checkArchive(t, "crumb_*_"+arch+".deb", "dpkg-deb", "--contents")
 		if arch == runtime.GOARCH {
@@ -53,6 +55,49 @@ func TestReleasePackages(t *testing.T) {
 			})
 		}
 	}
+}
+
+// checkBundle verifies the exact archive layout and both executable targets without running foreign code.
+func checkBundle(t *testing.T, platform target) {
+	t.Helper()
+	name := "crumb_" + version.String() + "_" + platform.os + "_" + platform.arch
+	root := t.TempDir()
+	suffix := ""
+	cmd := exec.Command("tar", "-xzf", name+".tar.gz", "-C", root)
+	if platform.os == "windows" {
+		suffix = ".exe"
+		cmd = exec.Command("unzip", "-q", name+".zip", "-d", root)
+	}
+	if err := run(cmd); err != nil {
+		t.Fatal(err)
+	}
+	dir := filepath.Join(root, name)
+	if files, err := filepath.Glob(filepath.Join(dir, "crumb-grammars-*", "*.bin")); err != nil || len(files) == 0 {
+		t.Fatalf("missing grammars in %s: %v", name, err)
+	}
+	for _, command := range []string{"crumb", "crumb-viewer"} {
+		info, err := buildinfo.ReadFile(filepath.Join(dir, command+suffix))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if info.Path != "github.com/dense-analysis/crumb/cmd/"+command || compiledTarget(info) != platform {
+			t.Errorf("%s/%s contains %s built for %v", name, command, info.Path, compiledTarget(info))
+		}
+	}
+}
+
+// compiledTarget returns the platform recorded by Go in a packaged executable.
+func compiledTarget(info *buildinfo.BuildInfo) target {
+	var platform target
+	for _, setting := range info.Settings {
+		switch setting.Key {
+		case "GOOS":
+			platform.os = setting.Value
+		case "GOARCH":
+			platform.arch = setting.Value
+		}
+	}
+	return platform
 }
 
 // checkArchive returns the unique matching file after verifying it with its native tool.

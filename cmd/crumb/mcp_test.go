@@ -9,6 +9,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/dense-analysis/crumb/internal/version"
 )
 
 // agentClient sends real stdio frames without sharing the server's wire types.
@@ -69,12 +71,18 @@ func connectPlugin(t *testing.T, in io.Writer, out io.Reader) *agentClient {
 	c := &agentClient{in: json.NewEncoder(in), out: json.NewDecoder(out)}
 	var result struct {
 		Version string `json:"protocolVersion"` // Negotiated version.
+		Server  struct {
+			Version string `json:"version"` // CRUMB release version.
+		} `json:"serverInfo"` // Server metadata presented to the agent.
 	}
 	c.request(t, "initialize", map[string]any{
 		"protocolVersion": "2025-11-25", "clientInfo": map[string]string{"name": "test", "version": "1"}, "capabilities": struct{}{},
 	}, &result)
 	if result.Version != "2025-11-25" {
 		t.Fatalf("unexpected protocol version %q", result.Version)
+	}
+	if result.Server.Version != version.String() {
+		t.Fatalf("unexpected CRUMB release %q", result.Server.Version)
 	}
 	if err := c.in.Encode(map[string]string{"jsonrpc": "2.0", "method": "notifications/initialized"}); err != nil {
 		t.Fatal(err)

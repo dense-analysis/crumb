@@ -3,6 +3,7 @@ package integration
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"io"
 	"net/http"
@@ -29,6 +30,7 @@ type workspace struct {
 	repo      string // Repository with one staged document.
 	xdg       string // Cache directory requested by the parent shell.
 	cacheBase string // Optional CRUMB cache location outside the checkout and home.
+	agentPath string // Optional child PATH for testing without a preinstalled CRUMB.
 	previous  string // Review path a subsequent CLI must reuse.
 }
 
@@ -104,7 +106,7 @@ func (w workspace) newAgent(t *testing.T, name, prefix string, respond func(http
 		skill: name != "opencode", prefix: prefix, respond: respond, mode: "web",
 	}
 	a.env = []string{
-		"HOME=" + a.home, "PATH=" + os.Getenv("PATH"), "LANG=C.UTF-8",
+		"HOME=" + a.home, "PATH=" + cmp.Or(a.agentPath, os.Getenv("PATH")), "LANG=C.UTF-8",
 		"XDG_CONFIG_HOME=" + a.home + "/.config", "XDG_CACHE_HOME=" + a.xdg,
 		"XDG_DATA_HOME=" + a.home + "/.local/share", "XDG_STATE_HOME=" + a.home + "/.local/state",
 		"GIT_CONFIG_NOSYSTEM=1", "NO_PROXY=127.0.0.1,localhost",

@@ -70,12 +70,25 @@ You can now [choose a model](../README.md#choose-a-model) or open a
 
 ## Publish a release
 
-Commit the release changes first. From the commit to release, create and
-push a new tag with three decimal components and no leading zeros.
+Pick an unused version with three decimal components and no leading zeros.
+Run this once from the checkout, substituting your version.
 
 ```sh
-git tag -a 1.0.0 -m "CRUMB 1.0.0"
-git push origin refs/tags/1.0.0
+go run ./tools/build -set-version 1.3.0
+```
+
+This updates `internal/version/VERSION`, the Codex, Claude Code and
+OpenCode manifests and the marketplace launcher. Both commands embed
+that version for `-version`. The MCP server reports it during discovery.
+CI checks the generated files, and packaging rejects a different tag.
+
+Commit the changes, then tag that commit and push the tag. Wait for the
+release assets before merging the same version into the marketplace's
+`main` branch so new installs can fetch their bundle immediately.
+
+```sh
+git tag -a 1.3.0 -m "CRUMB 1.3.0"
+git push origin refs/tags/1.3.0
 ```
 
 The [release workflow](../.github/workflows/release.yml) accepts tags like
@@ -86,6 +99,13 @@ GitHub Actions runs [CI](testing.md#continuous-integration) and builds the
 packages from the tagged commit. Only the publishing job has write access.
 It checks the downloaded assets and the tag's commit before creating a
 GitHub release with generated notes. It uses the built-in GitHub token.
+
+The package job caches Go modules and build outputs across all six
+targets. Changes to the Go module files, build tool or release workflow
+on `main` run packaging and its tests to populate the default branch
+cache. Tags can restore [that cache][cache] on subsequent releases.
+
+[cache]: https://docs.github.com/actions/reference/dependency-caching-reference
 
 The `_source.tar.gz` asset contains the committed tree, vendored Go packages
 and the pinned upstream sources of the copyleft grammars. All binary
@@ -101,11 +121,13 @@ upstream grammar archives. It reads the source tree from `HEAD` for the
 source archive and builds the commands from the working tree.
 
 ```sh
-go run ./tools/build -release 1.0.0 -out bin/dist
+go run ./tools/build -release "$(cat internal/version/VERSION)" -out bin/dist
 CRUMB_TEST_RELEASE="$PWD/bin/dist" go test -count=1 -v ./tools/build
 (cd bin/dist && sha256sum crumb* > SHA256SUMS)
 ```
 
-The package test uses `dpkg-deb`, `rpmkeys`, `tar` and `unzip`. It checks
-each archive and runs an offline review through the extracted native Debian
-package's command links. These steps leave Git tags and GitHub unchanged.
+The package test uses `dpkg-deb`, `rpmkeys`, `tar` and `unzip`. It unpacks
+every portable archive and checks the grammars and the OS and architecture
+recorded in both commands. It runs an offline review through the extracted
+native Debian package's command links. These steps leave Git tags and
+GitHub unchanged.

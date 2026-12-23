@@ -1,7 +1,38 @@
 # CRUMB in coding agents
 
 [Install the plugin](../README.md#use-crumb-in-your-coding-agent).
-The agent needs both `crumb` and `crumb-viewer` on its `PATH`.
+
+## Automatic installation
+
+Restart the agent after installing the plugin. The first time the agent
+starts CRUMB's MCP server, the plugin checks its private cache. It can
+also use `crumb` and `crumb-viewer` on the agent's `PATH` if both report
+the plugin's exact release with `-version`.
+
+Otherwise it downloads the [portable archive](releases.md) and
+`SHA256SUMS` for that version from GitHub Releases. It verifies the
+archive before extracting both commands and their shared grammars.
+The download runs in the agent's environment, including inside a Docker
+Sandbox. Allow HTTPS access to GitHub and its release asset hosts there.
+The plugin never requests `latest`. A version without published assets
+needs matching local commands.
+
+The launcher uses Git's shell, `curl`, `awk` and `sha256sum` or `shasum`.
+Linux and macOS use `tar`. On Windows use Git for Windows with `unzip` or
+the system `tar.exe`. Both AMD64 and ARM64 are supported on all three.
+No Go toolchain or administrator privileges are needed.
+
+Each bundle lives in `~/.cache/crumb/bin/crumb_VERSION_OS_ARCH`. The
+agents can share it, including offline. The plugin leaves your shell's
+`PATH` unchanged. For standalone commands such as `crumb cache`, add the
+bundle directory to your `PATH` or [install the CLI](releases.md).
+After closing the agents, you can remove a damaged or unused version
+directory. The next start downloads it again if needed. This is separate
+from the [review cache](#manage-cached-reviews).
+
+If the first connection times out, wait for the download to finish and
+restart the agent. For an offline install, extract the matching portable
+archive and put its directory on the agent's `PATH` before starting it.
 
 ## Review changes
 
@@ -195,7 +226,8 @@ and [OpenCode][opencode-cache].
 Local Codex sessions show an **Open CRUMB review** link by default,
 including in the CLI. Graphical Codex also opens the built-in browser
 when available. Use `--web` for just the link. OpenCode hands its terminal
-to `crumb-viewer`. Claude Code uses an interactive terminal when available.
+to `crumb-viewer`. Claude Code uses an interactive terminal when available
+with `crumb-viewer` on your shell's `PATH`. Otherwise it calls `view`.
 
 In Docker Sandboxes, CRUMB returns standalone HTML instead. The MCP
 server checks for `SBX_HOST_SESSION_ID`, the `/run/sbx/skills-shared`
@@ -262,6 +294,9 @@ Claude Code or Codex, replace `dense-analysis/crumb` with the checkout path.
 For OpenCode, add the absolute path of `plugins/opencode` to the `plugins`
 array in your OpenCode 2 configuration.
 
+Use a fresh home with a [local build](testing.md#build-a-compact-release)
+on `PATH` to test unpublished changes without reusing a downloaded bundle.
+
 In each agent, stage a sample change, generate a review and open it. Then
 open the search example without CRUMB credentials. Click the first preview
 in `Search.tsx`. Check that `deferred.trim()` appears and
@@ -271,8 +306,11 @@ local replies and temporary files.
 
 ## Publish the plugins
 
-Set the release version in both plugin manifests under `plugins/crumb`
-and in `plugins/opencode/package.json`. Check the packages before release.
+Use the [release command](releases.md#publish-a-release) to set all three
+versions. Edit `plugins/opencode/launch.sh` for launcher changes and rerun
+the command to regenerate `plugins/crumb/.mcp.json`. The embedded copy
+lets Codex launch the server from the reviewed checkout without assuming
+a plugin installation path. Check the packages before release.
 
 ```sh
 claude plugin validate --strict .claude-plugin/marketplace.json
@@ -280,8 +318,8 @@ claude plugin validate --strict --profile directory plugins/crumb
 (cd plugins/opencode && npm pack --dry-run)
 ```
 
-Merge to `main` and [publish a release](releases.md#publish-a-release)
-with both binaries. The public GitHub repository hosts the `dense-analysis`
+Publish the matching release before merging the version bump to `main`.
+The public GitHub repository hosts the `dense-analysis`
 marketplace for [Claude Code][claude-market] and [Codex][codex-market].
 [OpenCode 2][opencode-git] reads `plugins/opencode` directly from GitHub.
 The README commands work without a public directory listing.

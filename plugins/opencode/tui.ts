@@ -1,6 +1,7 @@
 import { lstatSync } from "node:fs"
 import { isAbsolute, resolve } from "node:path"
 import type { Plugin } from "@opencode/plugin/tui"
+import { command } from "./command.ts"
 
 export default {
   id: "crumb.cli",
@@ -15,7 +16,7 @@ export default {
         if (!lstatSync(path).isFile()) throw new Error("Choose a regular review file")
         await renderer.suspend()
         try {
-          const status = await Bun.spawn(["crumb-viewer", "--", path], {
+          const status = await Bun.spawn(command("crumb-viewer", "--", path), {
             stdin: "inherit", stdout: "inherit", stderr: "inherit",
           }).exited
           if (status !== 0) throw new Error("Could not open the review")

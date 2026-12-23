@@ -20,6 +20,7 @@ import (
 	"github.com/dense-analysis/crumb/internal/provider"
 	"github.com/dense-analysis/crumb/internal/review"
 	"github.com/dense-analysis/crumb/internal/usage"
+	"github.com/dense-analysis/crumb/internal/version"
 )
 
 // main runs the requested command and reports failures on stderr before exiting.
@@ -34,6 +35,10 @@ func main() {
 
 // run handles credential commands or generates a review and writes the requested output.
 func run(ctx context.Context) error {
+	if len(os.Args) == 2 && (os.Args[1] == "-version" || os.Args[1] == "--version") {
+		fmt.Println(version.String())
+		return nil
+	}
 	if len(os.Args) > 1 {
 		switch os.Args[1] {
 		case "cache":
@@ -118,6 +123,7 @@ func (o *reviewCommand) parse() error {
 		fmt.Fprintln(flag.CommandLine.Output(), "       "+cacheUsage)
 		fmt.Fprintln(flag.CommandLine.Output(), "       crumb credentials <set|delete> [-base-url URL]")
 		fmt.Fprintln(flag.CommandLine.Output(), "       crumb -mcp  (run the coding agent plugin over stdio)")
+		fmt.Fprintln(flag.CommandLine.Output(), "       crumb -version")
 		fmt.Fprintln(flag.CommandLine.Output(), "By default, review staged and unstaged changes to tracked files against HEAD.")
 		flag.PrintDefaults()
 	}

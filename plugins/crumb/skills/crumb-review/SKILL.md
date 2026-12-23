@@ -8,7 +8,7 @@ description: >-
 
 Use CRUMB's MCP tools in this conversation. You write the previews. Never
 run standalone generation, call another model or request credentials. If
-a tool is unavailable, report the missing plugin or executable and stop.
+a tool is unavailable, report the plugin startup error and stop.
 
 For longer reviews, give brief progress updates in chat. Name the Git
 selection and say when you are writing new previews or checking repairs.
@@ -31,9 +31,9 @@ Skip repetitive batch updates. Only report counts supplied by CRUMB.
 - In Codex, call `view` with the path. Omit `mode` so CRUMB detects
   Docker Sandboxes. Use `mode: "html"` if the user requests offline HTML
   or the session is remote with no port forwarding.
-- In other agents with a user-controlled terminal, run `crumb-viewer -- FILE`
-  with the path as one argument. For `--web` or without a terminal, call
-  `view` instead.
+- In Claude Code, use `view` for `--web`, without a user-controlled
+  terminal, or when `crumb-viewer` is absent from the shell's PATH.
+  Otherwise run `crumb-viewer -- FILE` with the path as one argument.
 - For an HTTP URL, show a clickable Markdown link with the exact URL
   and the label **Open CRUMB review**. In graphical Codex also open it
   in the visible in-app browser unless `--web` was requested.

@@ -9,6 +9,7 @@ import (
 
 	"github.com/dense-analysis/crumb/internal/grammarfiles"
 	"github.com/dense-analysis/crumb/internal/review"
+	"github.com/dense-analysis/crumb/internal/version"
 	"github.com/dense-analysis/crumb/internal/viewer"
 )
 
@@ -28,11 +29,16 @@ func run(ctx context.Context) error {
 	web := flag.Bool("web", false, "serve the local browser viewer")
 	asJSON := flag.Bool("json", false, "write review JSON to stdout")
 	asHTML := flag.Bool("html", false, "write a standalone HTML file to stdout")
+	showVersion := flag.Bool("version", false, "print the CRUMB release version")
 	flag.Usage = func() {
 		fmt.Fprintln(flag.CommandLine.Output(), "Usage: crumb-viewer [options] <review.diff | ->")
 		flag.PrintDefaults()
 	}
 	flag.Parse()
+	if *showVersion {
+		fmt.Println(version.String())
+		return nil
+	}
 	serve := *web || *port != 0
 	if err := validateView(*port, *asJSON, *asHTML, serve); err != nil {
 		return err

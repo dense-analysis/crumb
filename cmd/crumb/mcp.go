@@ -11,6 +11,7 @@ import (
 	"io"
 	"sync"
 
+	"github.com/dense-analysis/crumb/internal/version"
 	"github.com/dense-analysis/crumb/plugins"
 )
 
@@ -24,7 +25,7 @@ type mcpFields map[string]any
 
 // mcpInfo advertises the offline icon during discovery without repeating it on each batch.
 func mcpInfo(discovery bool) mcpFields {
-	info := mcpFields{"name": "crumb", "title": "CRUMB", "version": "1.0.0"}
+	info := mcpFields{"name": "crumb", "title": "CRUMB", "version": version.String()}
 	if discovery {
 		info["icons"] = []mcpFields{{
 			"src":      "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString(plugins.Icon),

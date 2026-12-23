@@ -1,1 +1,4 @@
 docs/crumb.svg text
+internal/version/VERSION text eol=lf
+plugins/crumb/.mcp.json text eol=lf
+plugins/opencode/launch.sh text eol=lf

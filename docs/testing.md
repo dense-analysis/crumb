@@ -74,6 +74,13 @@ the temporary home and checkout. Codex runs in `workspace-write` mode.
 Go tests cover conflicting saves, switching checkouts, reuse across CLI
 formats, cleanup, disabled caching and read-only destinations.
 
+On Linux, `TestPluginInstall` starts each agent without the build directory
+on its `PATH`. A local substitute for `curl` supplies the archive and
+checksums. Set `CRUMB_TEST_RELEASE` to an absolute release directory with
+`SHA256SUMS` to exercise the packaged commands. Otherwise the test uses
+GNU tar to package the local build. The ordinary Go suite also simulates
+the six target platforms, checksum failures and offline restarts.
+
 ## Build a compact release
 
 To build all the downloadable packages, see

@@ -22,8 +22,20 @@ func main() {
 	out := flag.String("out", "bin/release", "release directory")
 	eval := flag.Bool("eval", false, "also build the native evaluator")
 	tag := flag.String("release", "", "package all release targets for a MAJOR.MINOR.PATCH tag")
+	setVersion := flag.String("set-version", "", "prepare the commands and plugins for a MAJOR.MINOR.PATCH tag")
 	flag.Parse()
-	if err := build(*out, *eval, *tag); err != nil {
+	var err error
+	switch {
+	case *setVersion != "" && (*tag != "" || *eval):
+		err = fmt.Errorf("use -set-version by itself")
+	case *setVersion != "":
+		err = syncPlugins(".", *setVersion, true)
+	case *tag != "" && *eval:
+		err = fmt.Errorf("use -release without -eval")
+	default:
+		err = build(*out, *eval, *tag)
+	}
+	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
@@ -31,8 +43,10 @@ func main() {
 
 // build checks module integrity before building a local installation or packaging a tag.
 func build(out string, eval bool, tag string) error {
-	if tag != "" && (eval || !releaseTag.MatchString(tag)) {
-		return fmt.Errorf("use -release MAJOR.MINOR.PATCH without -eval")
+	if tag != "" {
+		if err := checkRelease(tag); err != nil {
+			return err
+		}
 	}
 	if err := runGo("mod", "download", grammarModule); err != nil {
 		return err

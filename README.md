@@ -25,9 +25,10 @@ go install ./cmd/crumb ./cmd/crumb-viewer
 
 ## Use CRUMB in your coding agent
 
-CRUMB uses your agent's model and usage allowance. No CRUMB API key is
-needed. [Install CRUMB](#install-crumb) first. If `crumb -h` doesn't list
-`-mcp`, build from source.
+CRUMB uses your agent's model and usage allowance. No CRUMB API key or Go
+installation is needed. On first startup the plugin
+[downloads its matching release](docs/plugins.md#automatic-installation)
+for Linux, macOS or Windows on AMD64 or ARM64. Install Git first.
 
 ### Claude Code
 

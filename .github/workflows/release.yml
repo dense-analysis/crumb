@@ -4,17 +4,25 @@ on:
   push:
     tags:
       - '[0-9]+.[0-9]+.[0-9]+'
+    # Path filters apply only to branches. Prime the cross-build cache on
+    # main because different tags cannot restore one another's caches.
+    branches: [main]
+    paths:
+      - go.mod
+      - go.sum
+      - tools/build/**
+      - .github/workflows/release.yml
 
 permissions:
   contents: read
 
 jobs:
   ci:
-    if: github.event.created
+    if: github.ref_type == 'tag' && github.event.created
     uses: ./.github/workflows/ci.yml
 
   package:
-    if: github.event.created
+    if: github.ref_type == 'branch' || github.event.created
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     outputs:
@@ -27,9 +35,19 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
-          cache: false
+          cache: true
+          cache-dependency-path: |
+            go.mod
+            go.sum
+            tools/build/**
+            .github/workflows/release.yml
       - name: Build release packages
-        run: go run ./tools/build -release "$GITHUB_REF_NAME" -out bin/dist
+        run: |
+          version="$GITHUB_REF_NAME"
+          if [[ "$GITHUB_REF_TYPE" == branch ]]; then
+            version=$(cat internal/version/VERSION)
+          fi
+          go run ./tools/build -release "$version" -out bin/dist
       - name: Test the packaged commands
         env:
           CRUMB_TEST_RELEASE: ${{ github.workspace }}/bin/dist
@@ -38,6 +56,7 @@ jobs:
         working-directory: bin/dist
         run: sha256sum crumb* > SHA256SUMS
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.ref_type == 'tag'
         with:
           name: packages
           path: bin/dist/
@@ -46,6 +65,7 @@ jobs:
           retention-days: 7
 
   publish:
+    if: github.ref_type == 'tag' && github.event.created
     needs: [ci, package]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
