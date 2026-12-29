@@ -9,8 +9,9 @@ checked-in example:
 go run ./cmd/crumb-viewer cmd/crumb/testdata/search.crumb.diff
 ```
 
-Previews appear in the code column, separated by blank space. Each opens onto
-the original diff rows.
+Previews appear in the code column, separated by blank space. Code keeps
+its [source indentation](folding.md#indentation) when the viewer breaks
+long previews across lines. Each preview opens onto the original diff rows.
 
 ## Syntax and preview layout
 

@@ -1,0 +1,437 @@
+diff --git a/package-lock.json b/package-lock.json
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,6 +1,7 @@	# CRUMB 1 bogCDoQABogAGAng2ICAgICJ2ZXJzaW9uIjogIjEuMC4wLWxpbnV4LXg2NCDihpIgMS4xLjAtbGludXgtYXJtNjQioQADAqMAWCD_FXwEiHT-nkVUDJvJAzg93xWr2K1Qgljhs2jPKdBoQwFxZGVwZW5kZW5jaWVzLmRpZmYEAQ
+   "node_modules/cli": {
+-    "version": "1.0.0-linux-x64",
+-    "resolved": "https://registry.npmjs.org/cli/-/cli-1.0.0-linux-x64.tgz",
+-    "integrity": "sha512-abcd",
++    "version": "1.1.0-linux-arm64",
++    "resolved": "https://registry.npmjs.org/cli/-/cli-1.1.0-linux-arm64.tgz",
++    "integrity": "sha512-efgh",
++    "hasInstallScript": true,
+     "license": "MIT"
+   }
+diff --git a/npm-shrinkwrap.json b/npm-shrinkwrap.json
+--- a/npm-shrinkwrap.json
++++ b/npm-shrinkwrap.json
+@@ -1,6 +1,6 @@	# CRUMB 1 boQCDoQACogAEAngiICAgICAgInZlcnNpb24iOiAiMy4xLjAg4oaSIDMuMS4xIqEAAg
+   "dependencies": {
+     "cache": {
+-      "version": "3.1.0",
+-      "integrity": "sha512-abc"
++      "version": "3.1.1",
++      "integrity": "sha512-def"
+     }
+   }
+diff --git a/package.json b/package.json
+--- a/package.json
++++ b/package.json
+@@ -1,4 +1,4 @@	# CRUMB 1 boQCDoQABogAEAnhKICAgICJlc2J1aWxkIjogIl4wLjIzLjAg4oaSIF4wLjI0LjAiCiAgICAidHlwZXNjcmlwdCI6ICJ-NS41LjAg4oaSIH41LjYuMCKhAAE
+   "devDependencies": {
+-    "esbuild": "^0.23.0",
+-    "typescript": "~5.5.0"
++    "esbuild": "^0.24.0",
++    "typescript": "~5.6.0"
+   }
+diff --git a/classic/yarn.lock b/classic/yarn.lock
+--- a/classic/yarn.lock
++++ b/classic/yarn.lock
+@@ -1,4 +1,4 @@	# CRUMB 1 boQCBogAIAnNsaWIgMS4yLjAg4oaSIDIuMS4x
+-lib@^1:
+-  version "1.2.0"
+-  resolved "https://registry.yarnpkg.com/lib/-/lib-1.2.0.tgz#abc"
+-  integrity sha512-abc
++lib@^2:
++  version "2.1.1"
++  resolved "https://registry.yarnpkg.com/lib/-/lib-2.1.1.tgz#def"
++  integrity sha512-def
+diff --git a/modern/yarn.lock b/modern/yarn.lock
+--- a/modern/yarn.lock
++++ b/modern/yarn.lock
+@@ -1,5 +1,5 @@	# CRUMB 1 boQCDoQABogAGAngbICBAdGVhbS9hcGkgMS4wLjAg4oaSIDEuMy4woQAB
+ "@team/api@npm:^1":
+-  version: 1.0.0
+-  resolution: "@team/api@npm:1.0.0"
+-  checksum: 10c0/abc
++  version: 1.3.0
++  resolution: "@team/api@npm:1.3.0"
++  checksum: 10c0/def
+   linkType: hard
+diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml
+--- a/pnpm-lock.yaml
++++ b/pnpm-lock.yaml
+@@ -1,2 +1,2 @@	# CRUMB 1 boQCCoQABogACAngwICB1aUAxLjMuMChyZWFjdEAxOC4zLjApIOKGkiAxLjMuMChyZWFjdEAxOS4wLjAp
+ snapshots:
+-  'ui@1.3.0(react@18.3.0)':
++  'ui@1.3.0(react@19.0.0)':
+diff --git a/bun.lock b/bun.lock
+--- a/bun.lock
++++ b/bun.lock
+@@ -1,1 +1,1 @@	# CRUMB 1 boQCBogACAnhCICAgICJjbGkiOiAiMS4wLjAge1wiY3B1XCI6XCJ4NjRcIn0g4oaSIDEuMS4wIHtcImNwdVwiOlwiYXJtNjRcIn0i
+-    "cli": ["cli@1.0.0", "", {"cpu":"x64"}, "sha512-abc"],
++    "cli": ["cli@1.1.0", "", {"cpu":"arm64"}, "sha512-def"],
+diff --git a/deno.json b/deno.json
+--- a/deno.json
++++ b/deno.json
+@@ -1,3 +1,3 @@	# CRUMB 1 boQCDoQABogACAng5ICAgICJwYXRoIjogImpzcjpAc3RkL3BhdGhAMS4wLjEg4oaSIGpzcjpAc3RkL3BhdGhAMS4wLjQioQAB
+   "imports": {
+-    "path": "jsr:@std/path@1.0.1"
++    "path": "jsr:@std/path@1.0.4"
+   }
+diff --git a/deno.jsonc b/deno.jsonc
+--- a/deno.jsonc
++++ b/deno.jsonc
+@@ -1,3 +1,3 @@	# CRUMB 1 boQCDoQABogACAngqICAgICJsaWIiOiAibnBtOmxpYkBeMS4wIOKGkiBucG06bGliQF4yLjAioQAB
+   "imports": {
+-    "lib": "npm:lib@^1.0"
++    "lib": "npm:lib@^2.0"
+   }
+diff --git a/deno.lock b/deno.lock
+--- a/deno.lock
++++ b/deno.lock
+@@ -1,5 +1,5 @@	# CRUMB 1 boQCDoQABogAFAngiICAgICJAc3RkL3BhdGgiOiAiMS4wLjEg4oaSIDEuMC40IqEAAQ
+   "jsr": {
+-    "@std/path@1.0.1": {
+-      "integrity": "abc"
++    "@std/path@1.0.4": {
++      "integrity": "def"
+     }
+   }
+diff --git a/pyproject.toml b/pyproject.toml
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -1,7 +1,7 @@	# CRUMB 1 boQCDoQAEogACAngjICAgIHJlcXVlc3RzPj0yLjMxLDwzIOKGkiA-PTIuMzIsPDOhAAQ
+ [project]
+-version = "4.0"
++version = "4.1"
+ dependencies = [
+-    "requests>=2.31,<3",
++    "requests>=2.32,<3",
+ ]
+ [tool.black]
+-line-length = 80
++line-length = 88
+diff --git a/groups/pyproject.toml b/groups/pyproject.toml
+--- a/groups/pyproject.toml
++++ b/groups/pyproject.toml
+@@ -1,2 +1,2 @@	# CRUMB 1 boQCCoQABogACAnggdGVzdCA9IFsicHl0ZXN0fj03LjAg4oaSIH49OC4wIl0
+ [dependency-groups]
+-test = ["pytest~=7.0", "coverage"]
++test = ["pytest~=8.0", "coverage"]
+diff --git a/poetry/pyproject.toml b/poetry/pyproject.toml
+--- a/poetry/pyproject.toml
++++ b/poetry/pyproject.toml
+@@ -1,2 +1,2 @@	# CRUMB 1 boQCCoQABogACAngYcHl0ZXN0ID0gIl43LjAg4oaSIF44LjAi
+ [tool.poetry.group.test.dependencies]
+-pytest = "^7.0"
++pytest = "^8.0"
+diff --git a/requirements.txt b/requirements.txt
+--- a/requirements.txt
++++ b/requirements.txt
+@@ -1,1 +1,1 @@	# CRUMB 1 boQCBogACAngucmVxdWVzdHNbc29ja3NdPT0yLjMxLjAg4oaSIFtzZWN1cml0eV09PTIuMzIuMA
+-requests[socks]==2.31.0 --hash=sha256:abc
++requests[security]==2.32.0 --hash=sha256:def
+diff --git a/requirements-dev.in b/requirements-dev.in
+--- a/requirements-dev.in
++++ b/requirements-dev.in
+@@ -1,1 +1,1 @@	# CRUMB 1 boQCBogACAnhGYmFja3BvcnRzPj00OyBweXRob25fdmVyc2lvbiA8ICczLjEwJyDihpIgPj00OyBweXRob25fdmVyc2lvbiA8ICczLjExJw
+-backports>=4; python_version < '3.10'
++backports>=4; python_version < '3.11'
+diff --git a/uv.lock b/uv.lock
+--- a/uv.lock
++++ b/uv.lock
+@@ -1,7 +1,8 @@	# CRUMB 1 boQCCoQACogAIAngkeCA9ICIxIOKGkiAyIgorIHggcHkzLW5vbmUtd2luMzIud2hs
+ [[package]]
+ name = "x"
+-version = "1"
++version = "2"
+ source = { registry = "https://pypi.org/simple" }
+ wheels = [
+-{url="https://files.pythonhosted.org/x-1-py3-none-any.whl",hash="sha256:a"},
++{url="https://files.pythonhosted.org/x-2-py3-none-any.whl",hash="sha256:b"},
++{url="https://files.pythonhosted.org/x-2-py3-none-win32.whl",hash="sha256:c"},
+ ]
+diff --git a/poetry.lock b/poetry.lock
+--- a/poetry.lock
++++ b/poetry.lock
+@@ -1,6 +1,6 @@	# CRUMB 1 boQCCoQACogAGAngZY2xpY2sgPSAiOC4xLjcg4oaSIDguMS44Ig
+ [[package]]
+ name = "click"
+-version = "8.1.7"
++version = "8.1.8"
+ files = [
+-    {file = "click-8.1.7.tar.gz", hash = "sha256:abc"},
++    {file = "click-8.1.8.tar.gz", hash = "sha256:def"},
+ ]
+diff --git a/pylock.toml b/pylock.toml
+--- a/pylock.toml
++++ b/pylock.toml
+@@ -1,4 +1,4 @@	# CRUMB 1 boQCDoQACogACAngZY2xpY2sgPSAiOC4xLjcg4oaSIDguMS44IqEAAQ
+ [[packages]]
+ name = "click"
+-version = "8.1.7"
++version = "8.1.8"
+ marker = "python_version >= '3.9'"
+diff --git a/Pipfile b/Pipfile
+--- a/Pipfile
++++ b/Pipfile
+@@ -1,2 +1,2 @@	# CRUMB 1 boQCCoQABogACAngabXlweSA9ICI9PTEuMTAg4oaSID09MS4xMSI
+ [dev-packages]
+-mypy = "==1.10"
++mypy = "==1.11"
+diff --git a/Pipfile.lock b/Pipfile.lock
+--- a/Pipfile.lock
++++ b/Pipfile.lock
+@@ -1,8 +1,8 @@	# CRUMB 1 boQCDoQACogAGAngkICAgICAgImNsaWNrIjogIj09OC4xLjcg4oaSID09OC4xLjgioQAC
+   "default": {
+     "click": {
+       "hashes": [
+-        "sha256:aaa"
++        "sha256:bbb"
+       ],
+-      "version": "==8.1.7"
++      "version": "==8.1.8"
+     }
+   }
+diff --git a/setup.cfg b/setup.cfg
+--- a/setup.cfg
++++ b/setup.cfg
+@@ -1,3 +1,3 @@	# CRUMB 1 boQCCoQACogACAngeICAgIHBhY2thZ2luZz49MjMuMiDihpIgPj0yNC4x
+ [options]
+ install_requires =
+-    packaging>=23.2
++    packaging>=24.1
+diff --git a/go.sum b/go.sum
+--- a/go.sum
++++ b/go.sum
+@@ -1,2 +1,2 @@	# CRUMB 1 boQCBogAEAngiZXhhbXBsZS5vcmcvZGF0YSB2MS4yLjAg4oaSIHYxLjMuMA
+-example.org/data v1.2.0 h1:abc=
+-example.org/data v1.2.0/go.mod h1:def=
++example.org/data v1.3.0 h1:ghi=
++example.org/data v1.3.0/go.mod h1:jkl=
+diff --git a/go.work.sum b/go.work.sum
+--- a/go.work.sum
++++ b/go.work.sum
+@@ -1,1 +1,1 @@	# CRUMB 1 boQCBogACAng_LSBleGFtcGxlLm9yZy9vbGQgdjEuMC4wL2dvLm1vZAorIGV4YW1wbGUub3JnL25ldyB2Mi4wLjAvZ28ubW9k
+-example.org/old v1.0.0/go.mod h1:abc=
++example.org/new v2.0.0/go.mod h1:def=
+diff --git a/go.mod b/go.mod
+--- a/go.mod
++++ b/go.mod
+@@ -1,3 +1,3 @@	# CRUMB 1 boQCDoQABogACAngyICAgIGV4YW1wbGUub3JnL2RhdGEgdjEuMi4wIC8vIGluZGlyZWN0IOKGkiB2MS4zLjChAAE
+ require (
+-    example.org/data v1.2.0 // indirect
++    example.org/data v1.3.0
+ )
+diff --git a/audit/go.sum b/audit/go.sum
+--- a/audit/go.sum
++++ b/audit/go.sum
+@@ -1,1 +1,1 @@
+-example.org/data v1.3.0 h1:abc=
++example.org/data v1.3.0 h1:xyz=
+diff --git a/Cargo.toml b/Cargo.toml
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -1,2 +1,2 @@	# CRUMB 1 boQCCoQABogACAng6c2VyZGUgPSAxLCBmZWF0dXJlcyA9IFsic3RkIl0g4oaSIDEsIGZlYXR1cmVzID0gWyJkZXJpdmUiXQ
+ [dependencies]
+-serde = { version = "1", features = ["std"] }
++serde = { version = "1", features = ["derive"] }
+diff --git a/Cargo.lock b/Cargo.lock
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -1,5 +1,5 @@	# CRUMB 1 boQCCoQACogAFAngdc2VyZGUgPSAiMS4wLjIwMCDihpIgMS4wLjIxMCI
+ [[package]]
+ name = "serde"
+-version = "1.0.200"
++version = "1.0.210"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "abc"
++checksum = "def"
+diff --git a/pom.xml b/pom.xml
+--- a/pom.xml
++++ b/pom.xml
+@@ -1,6 +1,6 @@	# CRUMB 1 boQCDoQADogACAngeICBvcmcuZXhhbXBsZTpodHRwOjIuMSDihpIgMi4yoQAC
+ <dependency>
+   <groupId>org.example</groupId>
+   <artifactId>http</artifactId>
+-  <version>2.1</version>
++  <version>2.2</version>
+   <scope>test</scope>
+ </dependency>
+diff --git a/build.gradle b/build.gradle
+--- a/build.gradle
++++ b/build.gradle
+@@ -1,1 +1,1 @@	# CRUMB 1 boQCBogACAngydGVzdEltcGxlbWVudGF0aW9uIG9yZy5leGFtcGxlOmxpYjoxLjIuMCDihpIgMS4yLjE
+-testImplementation 'org.example:lib:1.2.0'
++testImplementation 'org.example:lib:1.2.1'
+diff --git a/build.gradle.kts b/build.gradle.kts
+--- a/build.gradle.kts
++++ b/build.gradle.kts
+@@ -1,1 +1,1 @@	# CRUMB 1 boQCBogACAng6aW1wbGVtZW50YXRpb24gb3JnLmV4YW1wbGU6bGliOjEuMi4wOmxpbnV4IOKGkiAxLjIuMDptYWNvcw
+-implementation("org.example:lib:1.2.0:linux")
++implementation("org.example:lib:1.2.0:macos")
+diff --git a/gradle.lockfile b/gradle.lockfile
+--- a/gradle.lockfile
++++ b/gradle.lockfile
+@@ -1,1 +1,1 @@	# CRUMB 1 boQCBogACAnhBb3JnLmV4YW1wbGU6bGliOjEuMi4wIOKGkiAxLjIuMT1jb21waWxlQ2xhc3NwYXRoLHJ1bnRpbWVDbGFzc3BhdGg
+-org.example:lib:1.2.0=compileClasspath,runtimeClasspath
++org.example:lib:1.2.1=compileClasspath,runtimeClasspath
+diff --git a/buildscript-gradle.lockfile b/buildscript-gradle.lockfile
+--- a/buildscript-gradle.lockfile
++++ b/buildscript-gradle.lockfile
+@@ -1,1 +1,1 @@	# CRUMB 1 boQCBogACAngob3JnLmV4YW1wbGU6cGx1Z2luOjMuMCDihpIgMy4xPWNsYXNzcGF0aA
+-org.example:plugin:3.0=classpath
++org.example:plugin:3.1=classpath
+diff --git a/packages.lock.json b/packages.lock.json
+--- a/packages.lock.json
++++ b/packages.lock.json
+@@ -1,7 +1,7 @@	# CRUMB 1 boQCDoQADogAEAngoICAgICAgICAiRXhhbXBsZS5MaWIiOiAiMi4xLjAg4oaSIDIuMi4wIqEAAg
+     "net8.0": {
+       "Example.Lib": {
+         "type": "Direct",
+-        "resolved": "2.1.0",
+-        "contentHash": "abc"
++        "resolved": "2.2.0",
++        "contentHash": "def"
+       }
+     }
+diff --git a/packages.config b/packages.config
+--- a/packages.config
++++ b/packages.config
+@@ -1,1 +1,1 @@	# CRUMB 1 boQCBogACAnglICBFeGFtcGxlIDIuMS4wIG5ldDQ3IOKGkiAyLjIuMCBuZXQ0OA
+-  <package id="Example" version="2.1.0" targetFramework="net47" />
++  <package id="Example" version="2.2.0" targetFramework="net48" />
+diff --git a/App.csproj b/App.csproj
+--- a/App.csproj
++++ b/App.csproj
+@@ -1,1 +1,1 @@	# CRUMB 1 boQCBogACAndFeGFtcGxlIDEuMi4zIOKGkiAxLjIuNA
+-<PackageReference Include="Example" Version="1.2.3" />
++<PackageReference Include="Example" Version="1.2.4" />
+diff --git a/App.fsproj b/App.fsproj
+--- a/App.fsproj
++++ b/App.fsproj
+@@ -1,1 +1,1 @@	# CRUMB 1 boQCBogACAngbRlNoYXJwLkNvcmUgOC4wLjAg4oaSIDguMC4x
+-<PackageReference Include="FSharp.Core" Version="8.0.0" />
++<PackageReference Include="FSharp.Core" Version="8.0.1" />
+diff --git a/Package.swift b/Package.swift
+--- a/Package.swift
++++ b/Package.swift
+@@ -1,1 +1,1 @@	# CRUMB 1 boQCBogACAng1Z2l0aHViLmNvbS9vcmcvdG9vbHMuZ2l0IGZyb206IDEuMC4wIOKGkiBleGFjdDogMS4yLjA
+-.package(url: "https://github.com/org/tools.git", from: "1.0.0"),
++.package(url: "https://github.com/org/tools.git", exact: "1.2.0"),
+diff --git a/Package.resolved b/Package.resolved
+--- a/Package.resolved
++++ b/Package.resolved
+@@ -1,7 +1,7 @@	# CRUMB 1 boQCDoQADogAEAnhKICAgICAgICAidG9vbHMucmV2aXNpb24iOiAiYWJjIOKGkiBkZWYiCiAgICAgICAgInRvb2xzIjogIjEuMC4wIOKGkiAxLjIuMCKhAAI
+     {
+       "identity": "tools",
+       "state": {
+-        "revision": "abc",
+-        "version": "1.0.0"
++        "revision": "def",
++        "version": "1.2.0"
+       }
+     }
+diff --git a/Podfile b/Podfile
+--- a/Podfile
++++ b/Podfile
+@@ -1,1 +1,1 @@	# CRUMB 1 boQCBogACAnglcG9kIE5ldHdvcmtpbmcvQ29yZSB-PiAzLjAg4oaSIH4-IDMuMQ
+-pod 'Networking/Core', '~> 3.0'
++pod 'Networking/Core', '~> 3.1'
+diff --git a/Podfile.lock b/Podfile.lock
+--- a/Podfile.lock
++++ b/Podfile.lock
+@@ -1,1 +1,1 @@	# CRUMB 1 boQCBogACAnglICBOZXR3b3JraW5nL0NvcmUgKDMuMC4wKSDihpIgKDMuMS4wKQ
+-  - Networking/Core (3.0.0)
++  - Networking/Core (3.1.0)
+diff --git a/Gemfile b/Gemfile
+--- a/Gemfile
++++ b/Gemfile
+@@ -1,1 +1,1 @@	# CRUMB 1 boQCBogACAngaZ2VtIHJhY2sgfj4gMy4wIOKGkiB-PiAzLjE
+-gem "rack", "~> 3.0"
++gem "rack", "~> 3.1"
+diff --git a/Gemfile.lock b/Gemfile.lock
+--- a/Gemfile.lock
++++ b/Gemfile.lock
+@@ -1,1 +1,1 @@	# CRUMB 1 boQCBogACAng8ICAgIG5va29naXJpICgxLjE2LjAteDg2XzY0LWxpbnV4KSDihpIgKDEuMTYuMC1hcm02NC1kYXJ3aW4p
+-    nokogiri (1.16.0-x86_64-linux)
++    nokogiri (1.16.0-arm64-darwin)
+diff --git a/composer.json b/composer.json
+--- a/composer.json
++++ b/composer.json
+@@ -1,3 +1,3 @@	# CRUMB 1 boQCDoQABogACAngiICAgICJ2ZW5kb3IvdGVzdCI6ICJeMi4wIOKGkiBeMy4wIqEAAQ
+   "require-dev": {
+-    "vendor/test": "^2.0"
++    "vendor/test": "^3.0"
+   }
+diff --git a/composer.lock b/composer.lock
+--- a/composer.lock
++++ b/composer.lock
+@@ -1,5 +1,5 @@	# CRUMB 1 boQCDoQACogACAngmICAgICAgInZlbmRvci90ZXN0IjogIjIuMS4wIOKGkiAzLjAuMCKhAAI
+     {
+       "name": "vendor/test",
+-      "version": "2.1.0",
++      "version": "3.0.0",
+       "type": "library"
+     }
+diff --git a/pubspec.yaml b/pubspec.yaml
+--- a/pubspec.yaml
++++ b/pubspec.yaml
+@@ -1,2 +1,2 @@	# CRUMB 1 boQCCoQABogACAngZICBodHRwOiBeMS4xLjAg4oaSIF4xLjIuMA
+ dependencies:
+-  http: ^1.1.0
++  http: ^1.2.0
+diff --git a/pubspec.lock b/pubspec.lock
+--- a/pubspec.lock
++++ b/pubspec.lock
+@@ -1,9 +1,9 @@	# CRUMB 1 boQCCoQAFogAGAngZICAgIGh0dHA6IDEuMS4wIOKGkiAxLjIuMA
+ packages:
+   http:
+     dependency: "direct main"
+     description:
+       name: http
+-      sha256: abc
++      sha256: def
+       url: "https://pub.dev"
+     source: hosted
+-    version: "1.1.0"
++    version: "1.2.0"
+diff --git a/mix.exs b/mix.exs
+--- a/mix.exs
++++ b/mix.exs
+@@ -1,1 +1,1 @@	# CRUMB 1 boQCBogACAngYOmphc29uIH4-IDEuMyDihpIgfj4gMS40
+-{:jason, "~> 1.3"},
++{:jason, "~> 1.4"},
+diff --git a/mix.lock b/mix.lock
+--- a/mix.lock
++++ b/mix.lock
+@@ -1,1 +1,1 @@	# CRUMB 1 boQCBogACAnhAICA6amFzb24gMS4zLjAgWzptaXhdLCBbXSwgImhleHBtIiDihpIgMS40LjAgWzptaXhdLCBbXSwgImhleHBtIg
+-  "jason": {:hex, :jason, "1.3.0", "aa", [:mix], [], "hexpm", "bb"},
++  "jason": {:hex, :jason, "1.4.0", "cc", [:mix], [], "hexpm", "dd"},
+diff --git a/flake.lock b/flake.lock
+--- a/flake.lock
++++ b/flake.lock
+@@ -1,8 +1,8 @@	# CRUMB 1 boQCDoQACogAGAngqICAgICAgICAibml4cGtncyI6ICJhYmNkZWYxMiDihpIgZmVkY2JhOTgioQAC
+     "nixpkgs": {
+       "locked": {
+-        "narHash": "sha256-abc",
++        "narHash": "sha256-def",
+         "owner": "NixOS",
+         "repo": "nixpkgs",
+-        "rev": "abcdef12"
++        "rev": "fedcba98"
+       }
+     }
+diff --git a/.terraform.lock.hcl b/.terraform.lock.hcl
+--- a/.terraform.lock.hcl
++++ b/.terraform.lock.hcl
+@@ -1,6 +1,6 @@	# CRUMB 1 boQCDoQABogAGAng8ICByZWdpc3RyeS50ZXJyYWZvcm0uaW8vaGFzaGljb3JwL3JhbmRvbSA9ICIzLjUuMCDihpIgMy42LjAioQAB
+ provider "registry.terraform.io/hashicorp/random" {
+-  version = "3.5.0"
++  version = "3.6.0"
+   hashes = [
+-    "zh:abcd",
++    "zh:efab",
+   ]
+ }

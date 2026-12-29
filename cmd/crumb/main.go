@@ -238,9 +238,9 @@ func (o reviewCommand) prepare(ctx context.Context, previous review.Review) (*re
 	result := review.Review{Title: title, Files: files, Status: review.Incomplete}
 	if len(reused) > 0 {
 		result.Model = previous.Model
-		if len(pending) == 0 {
-			result.Status = review.Complete
-		}
+	}
+	if len(pending) == 0 {
+		result.Status = review.Complete
 	}
 	return &reviewPlan{patch: patch, result: result, pending: pending, reused: reused}, nil
 }

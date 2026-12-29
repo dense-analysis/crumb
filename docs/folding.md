@@ -2,8 +2,9 @@
 
 A fold is a proposed reading of a change, not a verdict. It starts collapsed in
 the [viewers](viewers.md). Expand it to inspect the actual additions,
-deletions, and any intervening context. Unchanged lines at
-the edges stay visible.
+deletions, and any intervening context. Unchanged lines at the edges stay
+visible, except for a matching bracket or brace at the edge of a
+[dependency record](#dependency-changes).
 
 ## Code in context
 
@@ -31,6 +32,18 @@ if err != nil { return nil, err }
 data, codec, err := e.deflateIfSmaller(data, 96)
 if err != nil { return nil, err }
 ```
+
+### Indentation
+
+Code previews normally start in the same column as the first nonblank
+line they replace. CRUMB copies the tabs and spaces from the new side,
+or the old side for a deletion. Nested lines keep their relative depth.
+When moving a multiline preview could change a literal or flatten a block,
+CRUMB leaves the supplied spacing alone and checks the surrounding syntax.
+
+Local dependency previews follow each declaration separately. When a fold
+includes a package heading, its preview takes the heading's indentation.
+When the heading stays open, the preview lines up with the changed field.
 
 ### Planning steps
 
@@ -68,11 +81,15 @@ fold always shows the original rows.
 
 ### When a preview is worth folding
 
-A code preview must save at least **25% of non-whitespace code characters**.
+An agent's code preview must save **25% of non-whitespace code characters**
+or more.
 For 100 characters, 75 qualifies and 76 stays open. CRUMB counts Unicode
 characters on the new side, or the old side for a deletion. It trims visible
 edge context first and never counts both versions of an edit. Groups use the
-combined size of their changed cores.
+combined size of their changed cores. [Local dependency comparisons][deps]
+measure both versions because they show what replaced what.
+
+[deps]: #dependency-changes
 
 CRUMB excludes recognized comments from the source size and counts every
 non-whitespace character in the preview. For example, copying the
@@ -208,12 +225,9 @@ file stays open. Nonstandard test filenames can bypass detection.
 
 Other local decisions also save model calls.
 
-- Dependency files such as `package.json`, `go.mod`, `go.sum`, `Cargo.toml`,
-  `pyproject.toml`, `requirements*.txt`, common package-manager lockfiles and
-  `*.lock` stay open. The same applies to selected configuration files such as
-  `.codex/config.toml`, `.golangci.yml` and `.golangci.yaml`. CRUMB checks both
-  paths of a rename before loading syntax blobs or model context. Git still
-  supplies the patch rows.
+- [Dependency changes](#dependency-changes) can fold locally. Unrecognized
+  `*.lock` files and selected configuration files such as
+  `.codex/config.toml`, `.golangci.yml` and `.golangci.yaml` stay open.
 - Go excerpts containing only imports and record declarations stay open. A new
   Go file can also contain functions if every body has at most 48
   non-whitespace characters. CRUMB leaves those files open without calling a
@@ -226,6 +240,59 @@ Other local decisions also save model calls.
 
 To read a patch with everything open, pass an ordinary unified diff directly to
 [`crumb-viewer`](viewers.md).
+
+### Dependency changes
+
+CRUMB 1.4 builds dependency previews locally. A dependency-only review
+needs no model or API key. Run `crumb -staged -usage` to check the token
+counts. In a mixed review, the model receives only eligible files.
+CRUMB checks both paths of a rename and always leaves prompts open.
+
+Read `→` from old to new. A leading `+` or `-` marks an addition or
+removal. When several versions change together, CRUMB lists the two
+sets separately if it cannot pair them. These examples show an npm
+update, a Yarn upgrade, a Python extra change and a Go module removal.
+
+```text
+  "node_modules/cli": {
+    "version": "1.0.0-linux-x64 → 1.1.0-linux-arm64"
+  }
+lib 1.2.0 → 2.1.1
+requests[socks]==2.31.0 → [security]==2.32.0
+- example.org/old v1.0.0/go.mod
+```
+
+See [before and after examples by ecosystem](dependency-examples.md)
+or expand the [sample review](../examples/dependencies.crumb.diff).
+
+- A version update can replace repeated registry archive URLs and hashes.
+  An npm preview keeps the package name if its enclosing key would be
+  missing from the collapsed view. Yarn upgrades show the selected versions.
+  A change to a Yarn range alone stays open.
+- CRUMB keeps manifest constraints, extras, markers and platform variants.
+  In `uv.lock` and `poetry.lock`, it compares distribution filenames
+  and reports which wheel targets appeared or disappeared. A separate
+  archive hunk can have its own `.files` preview.
+- When a fold includes one end of a package object or archive list,
+  an adjacent matching delimiter at the same level can fold with it.
+  Expand the preview to see both ends and every original line.
+- A checksum change alone stays visible. Inspect changes to origins,
+  install scripts, permissions, licenses and dependency scopes in the
+  original rows. CRUMB does not fetch packages or verify their contents.
+- In `pyproject.toml`, only recognized dependency declarations qualify.
+  These include project and optional dependencies, dependency groups,
+  build requirements and Poetry tables. Project versions, descriptions
+  and unrelated tool settings stay open.
+- The preview must be shorter than the changed rows on **both sides
+  combined**, counting diff signs and ignoring whitespace and context.
+  Already concise additions and removals can stay open. This comparison
+  concerns the reading view. The artifact retains the full patch.
+
+The readers recognize common line layouts. A Git comparison can use
+matching local blobs up to 1 MiB to locate a package or section outside
+the hunk. Supplied patches rely on their own context. Complex expressions,
+unfamiliar records, binary lockfiles and ambiguous fragments can stay
+open. Regenerating a review recalculates these previews from the patch.
 
 ## Documentation
 

@@ -34,6 +34,10 @@ func TestFoldReplacementsParseInTheirSourceContext(t *testing.T) {
 			1, 4, "return summarized()", "func sample() int { return summarized() }", "func sample() int { return summarized() }"},
 		{"sample.py", "def sample():\n    return original()",
 			1, 2, "return (", "return summarized()", "    return summarized()"},
+		{"blank.py", "def sample():\n\n    return original()",
+			1, 3, "return (", "return summarized()", "    return summarized()"},
+		{"nested.go", "package sample\nfunc sample() {\n\tif ready() {\n\t\twork()\n\t}\n}",
+			2, 5, "if {", "if ready() {\n\tsummarize()\n}", "\tif ready() {\n\t\tsummarize()\n\t}"},
 		{"sample.tsx", "const config = {\n  enabled: oldValue(),\n  extra: true,\n};",
 			1, 2, "return summarize()", "enabled: summarize(),", "  enabled: summarize(),"},
 		{"sample.rs", "fn sample() -> i32 {\n    let number = old_value();\n    number\n}",
@@ -53,6 +57,29 @@ func TestFoldReplacementsParseInTheirSourceContext(t *testing.T) {
 				t.Fatalf("valid fold was not contextualized, got %q, valid = %t", got, ok)
 			}
 		})
+	}
+}
+
+// TestFoldIndent preserves literal content and indentation differences on both sides.
+func TestFoldIndent(t *testing.T) {
+	rows := []review.Line{
+		{Kind: review.Context, Text: "func f() {"},
+		{Kind: review.Removed, Text: "\t work()"},
+		{Kind: review.Added, Text: "   "},
+		{Kind: review.Added, Text: "    process()"},
+		{Kind: review.Context, Text: "}"},
+	}
+	core := review.FoldCore(rows, true, true)
+	if got := review.FoldIndent(core, true); got != "\t " {
+		t.Errorf("lost the removed line's prefix: %q", got)
+	}
+	if got := review.FoldIndent(core, false); got != "    " {
+		t.Errorf("lost the added line's prefix: %q", got)
+	}
+	for _, text := range []string{"print(\"\"\"first\n  second\"\"\")", "    work()\nfinish()"} {
+		if got := alignFoldIndent(text, "\t"); got != text {
+			t.Errorf("unsafe indentation shift from %q to %q", text, got)
+		}
 	}
 }
 

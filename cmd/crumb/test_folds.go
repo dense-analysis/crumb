@@ -189,7 +189,7 @@ func goCaseSpan(fn *ast.FuncDecl, fs *token.FileSet, offset int, lines []string)
 		return testCaseSpan{}, false
 	}
 	signature := strings.Join(lines[first:signatureEnd], " ") + " " + lines[signatureEnd][:brace.Column]
-	preview := strings.Join(strings.Fields(signature), " ") + " /* … */ }"
+	preview := review.Indent(lines[first]) + strings.Join(strings.Fields(signature), " ") + " /* … */ }"
 	return testCaseSpan{first, last, preview}, true
 }
 

@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/charmbracelet/x/ansi"
+	"github.com/dense-analysis/crumb/internal/review"
 )
 
 // group describes where the viewer can break one list without changing its contents.
@@ -61,8 +62,7 @@ func (l *layout) format() string {
 	if l.indent == "" {
 		l.indent = "    "
 	}
-	indent := l.source[:len(l.source)-len(strings.TrimLeft(l.source, " \t"))]
-	return l.render(0, len(l.source), indent, 0)
+	return l.render(0, len(l.source), review.Indent(l.source), 0)
 }
 
 // widest finds the largest complete list within the current item.

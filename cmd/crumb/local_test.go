@@ -106,6 +106,28 @@ mod tests {
 	}
 }
 
+// TestLocalIndent checks the source columns of local counts and test signatures.
+func TestLocalIndent(t *testing.T) {
+	patch := addedSource("evals/check/history.jsonl", "\t "+`{"model":"example","status":"failed","description":"sample entry"}`) +
+		addedSource("api_test.go", "package api\n  func TestGet(t *testing.T) {\n    verifyAllExpectedRequests(t, serviceUnderTest())\n  }")
+	files := parseFixture(t, patch)
+	if pending := modelFiles(t.Context(), files, false); len(pending) != 0 {
+		t.Fatal("local files scheduled for a provider")
+	}
+	var previews []string
+	for _, file := range files {
+		for _, section := range file.Sections() {
+			if section.IsBrief {
+				previews = append(previews, section.Replacement)
+			}
+		}
+	}
+	want := "\t " + `{"reviews":1,"failed":1}` + "\n  func TestGet(t *testing.T) { /* … */ }"
+	if got := strings.Join(previews, "\n"); got != want {
+		t.Fatalf("got %q, want %q", got, want)
+	}
+}
+
 // TestLocalFilesCannotReachProviderOrTools verifies that local-only files stay out of model
 // requests and tool results.
 func TestLocalFilesCannotReachProviderOrTools(t *testing.T) {
@@ -114,6 +136,7 @@ func TestLocalFilesCannotReachProviderOrTools(t *testing.T) {
 	for _, name := range []string{
 		"src/package.json", "a/go.sum", "go.mod", "Cargo.lock", "Cargo.toml",
 		"yarn.lock", "pnpm-lock.yaml", "requirements-dev.txt", "pyproject.toml",
+		"uv.lock", "pylock.test.toml", "requirements.in", ".terraform.lock.hcl",
 		"Pipfile.lock", "pom.xml", "package-lock.json", ".env.example", ".golangci.yml",
 		"src/.codex/config.toml", "testdata/diff.txt", "helpers_test.go", "tests/support.js",
 		"evals/run/history.jsonl", "old.crumb.diff",

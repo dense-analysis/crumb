@@ -3,6 +3,7 @@ package viewer
 import (
 	"iter"
 
+	"github.com/dense-analysis/crumb/internal/dependency"
 	"github.com/dense-analysis/crumb/internal/review"
 )
 
@@ -15,6 +16,7 @@ const (
 // Leave the surrounding unchanged rows visible when the changed core is folded.
 func inlineSections(file review.File) []review.Section {
 	var sections []review.Section
+	format := dependency.Detect(file.Path())
 	for _, section := range file.Sections() {
 		if !section.IsBrief || len(section.Segments) == 0 {
 			sections = append(sections, section)
@@ -25,6 +27,9 @@ func inlineSections(file review.File) []review.Section {
 		last := section.Segments[len(section.Segments)-1]
 		start := len(first.Lines) - len(review.FoldCore(first.Lines, true, false))
 		end := len(review.FoldCore(last.Lines, false, true))
+		if len(section.Segments) == 1 {
+			start, end = format.Enclose(first.Lines, start, end)
+		}
 		if len(section.Segments) == 1 && start >= end {
 			sections = append(sections, section)
 			continue

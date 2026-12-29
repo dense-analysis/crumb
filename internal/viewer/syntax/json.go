@@ -3,6 +3,8 @@ package syntax
 import (
 	"bytes"
 	"encoding/json"
+
+	"github.com/dense-analysis/crumb/internal/review"
 )
 
 var jsonRules = rules{
@@ -14,7 +16,9 @@ var jsonRules = rules{
 // formatJSON indents valid JSON without re-encoding numbers, keys or escaped strings.
 func formatJSON(source string) string {
 	var formatted bytes.Buffer
-	if json.Indent(&formatted, []byte(source), "", "  ") != nil {
+	prefix := review.Indent(source)
+	formatted.WriteString(prefix)
+	if json.Indent(&formatted, []byte(source), prefix, "  ") != nil {
 		return source
 	}
 	return formatted.String()

@@ -58,7 +58,7 @@ func readContext(ctx context.Context, ref string, parts []part, call toolCall) s
 		return "Context is unavailable for .env files."
 	}
 	file := review.File{OldPath: path, NewPath: p.Path}
-	if file.IsPrompt() || metadataFile(path) || testFile(path) || recordFile(path) {
+	if file.IsPrompt() || metadataFile(path) || metadataFile(p.Path) || testFile(path) || recordFile(path) {
 		return "Context is unavailable for locally handled files."
 	}
 	if path == "" {

@@ -178,10 +178,11 @@ Both patches and HTML include the full diff.
 
 ### Model usage and privacy
 
-The agent's current model supplies the previews. The session's usual
-usage limits, billing and data policies apply. If the agent itself uses a
-metered API, the provider can charge for those turns. Only review changes
-you are allowed to share with the agent and its provider.
+CRUMB builds [dependency previews](folding.md#dependency-changes) locally.
+The agent's current model supplies previews for eligible source and prose.
+The session's usual usage limits, billing and data policies apply. If the
+agent itself uses a metered API, the provider can charge for those turns.
+Only review changes you are allowed to share with the agent and its provider.
 
 All three integrations launch `crumb -mcp` over standard input and output.
 CRUMB implements the tools and review prompt in Go using the standard

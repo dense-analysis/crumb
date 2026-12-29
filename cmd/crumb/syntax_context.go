@@ -222,7 +222,7 @@ func (s *foldSyntax) edit(lines []review.Line, replacement string, old bool) (*s
 		// A grouped deletion has no source rows to remove on the new side.
 		return nil, syntaxEdit{}, replacement == ""
 	}
-	replacement = alignFoldIndent(replacement, side.rows[first])
+	replacement = alignFoldIndent(replacement, review.FoldIndent(lines, old))
 	return side, syntaxEdit{first, last, replacement}, true
 }
 
@@ -284,19 +284,18 @@ func validateSyntaxFolds(folds []syntaxFold, retain bool) (string, bool) {
 	return first, true
 }
 
-// alignFoldIndent adjusts preview indentation to match the first replaced source line.
-func alignFoldIndent(replacement, original string) string {
-	if replacement == "" || strings.TrimSpace(original) == "" {
+// alignFoldIndent shifts safe previews to the original level without flattening nested lines.
+func alignFoldIndent(replacement, want string) string {
+	if replacement == "" {
 		return replacement
 	}
-	indent := func(line string) string { return line[:len(line)-len(strings.TrimLeft(line, " \t"))] }
 	lines := strings.Split(replacement, "\n")
 	if len(lines) > 1 && strings.ContainsAny(replacement, "`'\"") {
 		// An indentation shift may change the contents of a multiline literal.
 		// Let the model repair indentation rather than rewriting its text.
 		return replacement
 	}
-	old, want := indent(lines[0]), indent(original)
+	old := review.Indent(lines[0])
 	if old == want {
 		return replacement
 	}

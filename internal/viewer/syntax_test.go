@@ -107,6 +107,21 @@ func TestPreviewFormatting(t *testing.T) {
 	}
 }
 
+// TestPreviewIndent keeps the original base column when the viewers break up long previews.
+func TestPreviewIndent(t *testing.T) {
+	for path, source := range map[string]string{
+		"settings.json": `{"viewType":"crumb.review","enabled":true,"values":["literal, comma","literal double spaces  "]}`,
+		"key.go":        `return resolveAPIKey(endpoint, "CRUMB_API_KEY", "OPENAI_API_KEY", loadEndpointKeyringKey(endpoint))`,
+	} {
+		const prefix = "\t  "
+		formatted := previewCode(path, source)
+		want := prefix + strings.ReplaceAll(formatted, "\n", "\n"+prefix)
+		if got := previewCode(path, prefix+source); got != want || !strings.Contains(got, "\n") {
+			t.Errorf("%s: got %q, want %q", path, got, want)
+		}
+	}
+}
+
 // TestPreviewPreservesSensitiveOrUnrecognizedSyntax verifies that uncertain formatting leaves the
 // original snippet intact.
 func TestPreviewPreservesSensitiveOrUnrecognizedSyntax(t *testing.T) {

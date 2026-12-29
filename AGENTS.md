@@ -28,6 +28,9 @@
 
 ## Laws of CRUMB design
 
+* Preserve the source indentation of code previews wherever safe. Match
+  the original tabs and spaces and keep relative indentation on nested
+  lines. Never shift whitespace inside multiline literals.
 * Keep each language's [syntax rules](docs/viewers.md#working-on-syntax-rules)
   in its own `.go` file under `internal/viewer/syntax/`.
 * Never fold

@@ -290,6 +290,7 @@ h1 {
 button.fold-line {
   cursor: pointer;
   border: none;
+  padding-inline: 0;
   text-align: left;
   width: 100%;
   color: inherit;

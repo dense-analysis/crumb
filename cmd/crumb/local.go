@@ -11,28 +11,22 @@ import (
 	"strings"
 
 	"github.com/dense-analysis/crumb/internal/compression"
+	"github.com/dense-analysis/crumb/internal/dependency"
 	"github.com/dense-analysis/crumb/internal/review"
 )
 
 // metadataFile identifies configuration and dependency files excluded from model requests.
-// Match either side of a rename before looking up any blobs or building prompts.
 func metadataFile(name string) bool {
 	name = strings.ToLower(strings.ReplaceAll(name, `\`, "/"))
 	base := path.Base(name)
 	switch base {
 	case ".gitignore", ".gitattributes", ".golangci.yml", ".golangci.yaml",
 		".npmrc", ".pypirc", ".netrc", ".yarnrc", ".yarnrc.yml", "pnpm-workspace.yaml",
-		"package.json", "package-lock.json", "npm-shrinkwrap.json", "pnpm-lock.yaml",
-		"bun.lockb", "deno.json", "deno.jsonc", "go.mod", "go.sum", "go.work", "go.work.sum",
-		"cargo.toml", "pyproject.toml", "pipfile", "poetry.toml", "setup.cfg", "gemfile",
-		"composer.json", "pom.xml", "build.gradle", "build.gradle.kts", "gradle.lockfile",
-		"packages.lock.json", "packages.config", "package.swift", "package.resolved",
-		"pubspec.yaml", "mix.exs", "podfile", "flake.nix":
+		"bun.lockb", "go.work", "poetry.toml", "flake.nix":
 		return true
 	}
 	return isDotenv(name) || strings.HasSuffix(base, ".lock") || strings.HasPrefix(base, ".env.") ||
-		strings.HasSuffix(base, ".csproj") || strings.HasSuffix(base, ".fsproj") ||
-		strings.HasPrefix(base, "requirements") && strings.HasSuffix(base, ".txt")
+		dependency.Detect(base) != ""
 }
 
 var testPath = regexp.MustCompile(
@@ -61,7 +55,7 @@ func recordFile(name string) bool {
 func modelFiles(ctx context.Context, files []review.File, git bool) []review.File {
 	var result []review.File
 	for _, f := range files {
-		if len(f.Hunks) == 0 || f.IsPrompt() || metadataFile(f.OldPath) || metadataFile(f.NewPath) {
+		if len(f.Hunks) == 0 || f.IsPrompt() {
 			continue
 		}
 		if foldLocalFile(ctx, f, git) {
@@ -75,8 +69,12 @@ func modelFiles(ctx context.Context, files []review.File, git bool) []review.Fil
 	return result
 }
 
-// foldLocalFile handles saved reviews, evaluation records and tests without a model request.
+// foldLocalFile handles dependency changes, records and tests without a model request.
 func foldLocalFile(ctx context.Context, f review.File, git bool) bool {
+	if metadataFile(f.OldPath) || metadataFile(f.NewPath) {
+		foldDependencies(ctx, f, git)
+		return true
+	}
 	if recordFile(f.OldPath) || recordFile(f.NewPath) {
 		if recordFile(f.Path()) {
 			foldRecords(f)
@@ -88,6 +86,25 @@ func foldLocalFile(ctx context.Context, f review.File, git bool) bool {
 		return true
 	}
 	return false
+}
+
+// foldDependencies uses verified Git snapshots to resolve scopes outside partial hunks.
+func foldDependencies(ctx context.Context, f review.File, git bool) {
+	format := dependency.Detect(f.Path())
+	if format == "" || f.OldPath != "" && dependency.Detect(f.OldPath) != format {
+		return
+	}
+	var sources [2][]string
+	if git && format.NeedsContext() && f.OldPath != "" && f.NewPath != "" {
+		var rows []review.Line
+		for _, h := range f.Hunks {
+			rows = append(rows, h.Blocks[0].Lines...)
+		}
+		for side, blob := range syntaxBlobs(ctx, f) {
+			sources[side] = matchingSource(blob, rows, side == 1)
+		}
+	}
+	format.Fold(f, sources)
 }
 
 // goAlreadyConcise recognizes patches limited to imports, structs and short new functions.
@@ -185,7 +202,7 @@ func foldRecords(f review.File) {
 			preview = artifactPreview(core, f.Name())
 		}
 		if preview != "" && compression.SavesSpace(compression.SourceSize("", core), preview) {
-			block.Replacement = preview
+			block.Replacement = review.FoldIndent(core, review.DeletionFold(core)) + preview
 		}
 	}
 }

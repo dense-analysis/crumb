@@ -98,6 +98,21 @@ func DeletionFold(lines []Line) bool {
 	return true
 }
 
+// Indent returns the exact tabs and spaces before a source line's first token.
+func Indent(text string) string {
+	return text[:len(text)-len(strings.TrimLeft(text, " \t"))]
+}
+
+// FoldIndent locates the first nonblank line on the side a preview replaces.
+func FoldIndent(core []Line, old bool) string {
+	for _, row := range core {
+		if row.OnSide(old) && strings.TrimSpace(row.Text) != "" {
+			return Indent(row.Text)
+		}
+	}
+	return ""
+}
+
 // Sections returns display sections in patch order with each hunk group represented once.
 func (f File) Sections() []Section {
 	var sections []Section

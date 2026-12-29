@@ -146,10 +146,11 @@ agents filter `XDG_CONFIG_HOME` or `XDG_CACHE_HOME`.
 
 ## Control model access
 
-Without a model ID, CRUMB can still
-[fold tests and generated records locally](folding.md#local-folds). Other rows
-stay open. A patch containing only locally handled files
-needs no provider credentials.
+Without a model ID, CRUMB can still fold
+[dependency changes](folding.md#dependency-changes),
+[tests and generated records](folding.md#local-folds) locally. Other rows
+stay open. A patch containing only locally handled files needs no provider
+credentials and reports zero model turns and tokens with `-usage`.
 
 For files that need a model, the agent sees paths and
 [selected source blocks](folding.md#planning-steps) or numbered diff rows with
