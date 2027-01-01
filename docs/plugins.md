@@ -37,7 +37,9 @@ archive and put its directory on the agent's `PATH` before starting it.
 ## Review changes
 
 Use one command to generate, update and view a review. With no arguments,
-it reviews tracked changes since HEAD. Run it again after more edits to
+the default is tracked changes since HEAD. A project can tell its agent to
+use a different default. For example, this checkout asks Codex to review
+staged changes. Run the command again after more edits to
 [reuse unchanged previews](generating-reviews.md#update-a-review).
 
 ### Claude Code
@@ -112,6 +114,34 @@ To review a pull request without switching branches, ask for a range
 such as `origin/main...origin/feature`. Both refs must be available
 locally. A single ref compares that ref to the working tree and can
 include local edits.
+
+### Ask in your own words
+
+CRUMB can match a short request to a Git selection locally. In Codex,
+type one of these requests after `$crumb:crumb-review`.
+
+| Request | What CRUMB reviews |
+| --- | --- |
+| `review my staged changes` | The index against HEAD |
+| `show me what's unstaged` | Tracked edits since staging |
+| `my uncommitted changes` | Staged and unstaged changes |
+| `feature/Search` | Working tree compared with the branch tip |
+| `a1b2c3d` | Working tree compared with that commit |
+| `review commit a1b2c3d` | Only that commit, against its first parent |
+| `the last commit` | `HEAD^..HEAD` |
+| `from v1.0 to v1.1` | `v1.0..v1.1` |
+| `review this branch against main` | `main...HEAD` |
+
+Literal ranges keep their two or three dots. CRUMB preserves case and
+checks that each ref resolves unambiguously to a commit in the selected
+checkout. For `review branch feature/Search`, it also checks for a local
+or remote-tracking branch with that name. Use `commit` before a full or
+abbreviated ID to exclude later edits. That form needs the commit's first
+parent locally.
+
+The entire selection must match. If you ask for `staged except tests`,
+name an unknown ref or include extra instructions, CRUMB gives the whole
+request back to the agent to interpret. Any pending review stays open.
 
 For another checkout, name its directory in your request. For example,
 “Review unstaged changes in /work/api with CRUMB.” The agent passes
@@ -188,6 +218,14 @@ All three integrations launch `crumb -mcp` over standard input and output.
 CRUMB implements the tools and review prompt in Go using the standard
 library. The server accepts newline-delimited JSON-RPC messages up to
 16 MiB each and stops when the agent disconnects.
+
+The MCP `review` prompt can give the host exact `generate` or `view`
+arguments. Requesting a prompt never starts a review. Skills can call
+`generate` with `source: "request"` and the user's selection verbatim
+in `changes`. A matching Git selection starts the review immediately.
+If CRUMB asks for interpretation, the agent can choose an explicit source
+and retry without `changes`, or open an existing file with `view`.
+
 The `generate` tool snapshots the selected patch and returns a batch of
 source blocks or numbered rows, paths and nearby context. The agent calls
 `answer` with its proposed previews. CRUMB checks them locally and returns
@@ -211,6 +249,14 @@ definitions fixed and appends one batch at a time. Repeated batches of the
 same kind skip the instructions already in context. Repairs send feedback
 without replaying the source or the agent's earlier answers. The request
 ID comes last so the preceding text stays identical for identical work.
+
+Today the host can still spend tokens invoking tools, even when CRUMB
+saves a review without asking for previews. The goal is for a plugin to
+match the request and check the entire diff before the first model turn.
+For example, if a patch only adds recognized tests, CRUMB could
+[fold the test functions](folding.md#local-folds), save the patch and
+open the review without spending any model tokens. An uncertain selection
+or a change that needs a new model preview would still go to the agent.
 
 The host controls prompt caching. Keeping the same model and conversation
 lets it reuse the unchanged prefix. Clearing or compacting history can

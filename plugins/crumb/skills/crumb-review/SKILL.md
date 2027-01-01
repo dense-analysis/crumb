@@ -2,8 +2,8 @@
 name: crumb-review
 description: >-
   Generate or update a CRUMB review and open the changes, or view an
-  existing .crumb.diff file. Accept working, staged, unstaged, a Git
-  range or a review path, with optional --web.
+  existing .crumb.diff file. Accept working, staged, unstaged, a branch,
+  a commit, a Git range or a review path, with optional --web.
 ---
 
 Use CRUMB's MCP tools in this conversation. You write the previews. Never
@@ -14,11 +14,16 @@ For longer reviews, give brief progress updates in chat. Name the Git
 selection and say when you are writing new previews or checking repairs.
 Skip repetitive batch updates. Only report counts supplied by CRUMB.
 
-1. For an existing `.crumb.diff` path, go straight to viewing. Otherwise
-   call `generate` for `working` (default), `staged`, `unstaged`, or
-   `comparison` with a Git revision or range. For pull requests use
-   `base...head` with both refs available locally. For another checkout
-   pass its absolute `repository` directory to both `generate` and `view`.
+1. For an existing `.crumb.diff` path, go straight to viewing. With no
+   selection, call `generate` with the project's default source (otherwise
+   `working`). When `generate` offers `changes`, pass an explicit request
+   verbatim in `changes` with `source: "request"`. Omit `revision`.
+   If CRUMB asks you to interpret it, or `changes` is unavailable, choose
+   `working`, `staged`, `unstaged` or `comparison` with a Git revision or
+   range. Call `generate` with that source and omit `changes`. For pull
+   requests use `base...head` with both refs available locally.
+   For another checkout pass its absolute `repository` directory to both
+   `generate` and `view`.
    Omit `output` unless the user names a file.
    For `--no-cache` pass `no_cache: true` to `generate`. Otherwise CRUMB
    follows the user's cache settings across sessions.

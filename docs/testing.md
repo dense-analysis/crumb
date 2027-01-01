@@ -35,6 +35,15 @@ generation and HTML export through the installed command links.
 
 ## Test the agent plugins
 
+The regular Go suite checks the first tool call without running an agent.
+It uses temporary Git repositories to check branch names, commit IDs,
+ranges, viewer options and requests that need interpretation. It also
+checks that a test-only commit can finish in one `generate` call.
+
+```sh
+go test ./cmd/crumb -run 'Test(Review|PluginRequest)'
+```
+
 CI caches npm downloads using [the lockfile](../integration/package-lock.json)
 as the cache key. Each run uses `npm ci` to verify the pinned Linux x64
 builds of Claude Code, Codex and OpenCode against their SHA-512 hashes.
@@ -64,7 +73,8 @@ Claude Code and Codex load the [review skill](plugins.md#review-changes).
 OpenCode's headless runner takes a plain request. All three must discover
 the tools, pass the staged change to the local model, cache its preview
 outside the working tree and serve the original patch byte for byte in
-the web viewer. Codex tests cover automatic viewer selection and explicit
+the web viewer. The Codex fixture forwards `my staged changes` to CRUMB
+for local selection. Codex tests cover automatic viewer selection and explicit
 web and offline requests. They check the embedded viewer, preview and
 source after Codex exits. Model quality, desktop browser navigation and
 interactive keys need separate checks.

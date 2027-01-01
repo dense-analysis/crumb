@@ -29,7 +29,8 @@ func (w workspace) runCodex(t *testing.T, mode viewerMode, suffix string) {
 	t.Helper()
 	a := w.newAgent(t, "codex", "", codexResponse)
 	a.mode = mode
-	prompt := "$crumb:crumb-review staged" + suffix
+	a.changes = "my staged changes"
+	prompt := "$crumb:crumb-review " + a.changes + suffix
 	home := filepath.Join(a.home, ".codex")
 	if err := os.MkdirAll(home, 0700); err != nil {
 		t.Fatal(err)

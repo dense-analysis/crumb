@@ -35,6 +35,7 @@ func servePlugin(ctx context.Context) error {
 type generateInput struct {
 	Repository string       `json:"repository,omitempty"` // Checkout directory, relative to the host or absolute.
 	Source     changeSource `json:"source"`               // Input mode.
+	Changes    string       `json:"changes,omitempty"`    // Verbatim plugin request for automatic selection.
 	Revision   string       `json:"revision,omitempty"`   // Comparison.
 	Output     string       `json:"output,omitempty"`     // Destination.
 	NoCache    bool         `json:"no_cache,omitempty"`   // Skip reuse and persistent review storage.
@@ -43,6 +44,9 @@ type generateInput struct {
 // command validates the Git selection and any requested local export.
 func (in generateInput) command() (reviewCommand, error) {
 	o := reviewCommand{source: in.Source, revision: in.Revision, noCache: in.NoCache}
+	if in.Changes != "" {
+		return o, errors.New("only request accepts changes")
+	}
 	switch in.Source {
 	case "working", "staged", "unstaged":
 		if in.Revision != "" {
@@ -89,9 +93,25 @@ type hostReview struct {
 	cancel   context.CancelFunc // Releases a worker on replacement or cancellation.
 }
 
-// generate captures one Git patch and returns its first request or the completed review.
+// generate resolves the selection before replacing a pending review or asking the host for help.
 func (s *pluginSession) generate(ctx context.Context, input generateInput) (string, error) {
 	ctx = context.WithValue(ctx, gitDirectory{}, input.Repository)
+	if input.Source == "request" {
+		if strings.TrimSpace(input.Changes) == "" || input.Revision != "" {
+			return "", errors.New("supply changes without a revision for request")
+		}
+		action, ok := matchReview(ctx, input.Changes)
+		if !ok {
+			return interpretReview(input.Changes), nil
+		}
+		if action.view.Path != "" {
+			action.view.Repository = input.Repository
+			return action.prompt(), nil
+		}
+		input.Source, input.Revision = action.generate.Source, action.generate.Revision
+		input.NoCache = input.NoCache || action.generate.NoCache
+		input.Changes = ""
+	}
 	o, err := input.command()
 	if err != nil {
 		return "", err

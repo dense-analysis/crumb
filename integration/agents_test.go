@@ -41,6 +41,7 @@ type agent struct {
 	env       []string                             // Explicit environment inherited by child processes.
 	url       string                               // Loopback provider URL.
 	skill     bool                                 // Whether this CLI expands the skill in headless mode.
+	changes   string                               // Verbatim selection to pass through the plugin matcher.
 	mode      viewerMode                           // Optional mode requested by the local model.
 	saved     string                               // Absolute review path reported by CRUMB.
 	page      string                               // HTML path returned to the CLI.
@@ -185,8 +186,7 @@ func (a *agent) next(t *testing.T, body string) modelTurn {
 	a.step++
 	switch {
 	case a.step == 1:
-		a.checkTools(t, body)
-		return modelTurn{"generate", map[string]any{"source": "staged"}}
+		return a.firstTurn(t, body)
 	case a.step == 2 && a.previous == "":
 		match := requestID.FindStringSubmatch(body)
 		if match == nil || !strings.Contains(body, paragraph) {
@@ -317,8 +317,8 @@ func (a *agent) checkPage(t *testing.T) {
 	}
 }
 
-// checkTools ensures the command was expanded and all three tools were advertised.
-func (a *agent) checkTools(t *testing.T, body string) {
+// firstTurn checks tool discovery and passes the supplied selection to the real MCP server.
+func (a *agent) firstTurn(t *testing.T, body string) modelTurn {
 	t.Helper()
 	if a.skill && !strings.Contains(body, "Use CRUMB's MCP tools in this conversation") {
 		t.Error("agent did not load the review skill")
@@ -328,4 +328,11 @@ func (a *agent) checkTools(t *testing.T, body string) {
 			t.Errorf("missing tool %q", a.prefix+name)
 		}
 	}
+	if a.changes == "" {
+		return modelTurn{"generate", map[string]any{"source": "staged"}}
+	}
+	if !strings.Contains(body, a.changes) || !strings.Contains(body, `"changes"`) {
+		t.Error("missing review selection or changes parameter in the initial turn")
+	}
+	return modelTurn{"generate", map[string]any{"source": "request", "changes": a.changes}}
 }

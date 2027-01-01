@@ -1,6 +1,6 @@
 {
   "name": "opencode-crumb",
-  "version": "1.4.0",
+  "version": "1.6.0",
   "description": "Generate CRUMB diffs with OpenCode and explore saved reviews offline.",
   "license": "AGPL-3.0-only",
   "repository": {

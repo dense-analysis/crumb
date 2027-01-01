@@ -7,7 +7,6 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"sync"
 
@@ -139,7 +138,7 @@ func validMCPID(id json.RawMessage) bool {
 	return (id[0] == '-' || id[0] >= '0' && id[0] <= '9') && !bytes.ContainsAny(id, ".eE")
 }
 
-// dispatch schedules tools separately from the fast discovery and prompt methods.
+// dispatch keeps discovery and cancellation responsive during Git lookups and tool calls.
 func (s *mcpServer) dispatch(req mcpRequest, p mcpParams) {
 	if req.ID == nil {
 		if cancel := s.pending[string(p.RequestID)]; req.Method == "notifications/cancelled" && cancel != nil {
@@ -156,8 +155,12 @@ func (s *mcpServer) dispatch(req mcpRequest, p mcpParams) {
 			Data: mcpFields{"requested": version, "supported": []string{mcpVersion}}})
 		return
 	}
-	if req.Method == "tools/call" {
-		s.start(req.ID, p)
+	switch req.Method {
+	case "tools/call":
+		s.call(req.ID, p)
+		return
+	case "prompts/get":
+		s.start(req.ID, p, p.prompt)
 		return
 	}
 	result, failure := p.lookup(req.Method)
@@ -199,8 +202,6 @@ func (p mcpParams) lookup(method string) (mcpFields, *mcpError) {
 	case "prompts/list":
 		prompt := mcpPrompt{"review", reviewDescription, []map[string]string{{"name": "changes"}}}
 		return mcpFields{"ttlMs": 0, "cacheScope": "public", "prompts": []mcpPrompt{prompt}}, nil
-	case "prompts/get":
-		return p.prompt()
 	}
 	return nil, &mcpError{Code: -32601, Message: "method not found"}
 }
@@ -212,8 +213,8 @@ type mcpPrompt struct {
 	Arguments   []map[string]string `json:"arguments"`   // User input accepted by the command.
 }
 
-// prompt quotes literal user input in the requested action.
-func (p mcpParams) prompt() (mcpFields, *mcpError) {
+// prompt suggests an exact first call or leaves the original request for the host to interpret.
+func (p mcpParams) prompt(ctx context.Context) (mcpFields, *mcpError) {
 	if p.Name != "review" {
 		return nil, &mcpError{Code: -32602, Message: "unknown prompt"}
 	}
@@ -223,9 +224,11 @@ func (p mcpParams) prompt() (mcpFields, *mcpError) {
 	if p.Arguments != nil && json.Unmarshal(p.Arguments, &args) != nil {
 		return nil, &mcpError{Code: -32602, Message: "invalid prompt arguments"}
 	}
-	text := reviewInstruction
-	if args.Changes != "" {
-		text += fmt.Sprintf("\nchanges = %q", args.Changes)
+	var text string
+	if action, ok := matchReview(ctx, args.Changes); ok {
+		text = action.prompt()
+	} else {
+		text = interpretReview(args.Changes)
 	}
 	message := mcpFields{"role": "user", "content": mcpText(text)}
 	return mcpFields{"messages": []mcpFields{message}}, nil
@@ -273,29 +276,36 @@ func tool[T any](name, title, description string, required []string, properties 
 	}
 }
 
-// start runs a known tool and returns its failure as text the model can correct.
-func (s *mcpServer) start(id json.RawMessage, p mcpParams) {
+// call runs a known tool and returns its failure as text the model can correct.
+func (s *mcpServer) call(id json.RawMessage, p mcpParams) {
 	for _, tool := range pluginTools {
 		if tool.Name != p.Name {
 			continue
 		}
-		ctx, cancel := context.WithCancel(s.session.ctx)
-		s.pending[string(id)] = cancel
-		s.work.Go(func() {
-			defer cancel()
+		s.start(id, p, func(ctx context.Context) (mcpFields, *mcpError) {
 			text, err := tool.call(s.session, ctx, p.Arguments)
 			if err != nil {
 				text = err.Error()
 			}
-			s.mu.Lock()
-			defer s.mu.Unlock()
-			delete(s.pending, string(id))
-			if ctx.Err() == nil {
-				result := mcpFields{"content": []map[string]string{mcpText(text)}, "isError": err != nil}
-				s.send(id, p.complete(result), nil)
-			}
+			return mcpFields{"content": []map[string]string{mcpText(text)}, "isError": err != nil}, nil
 		})
 		return
 	}
 	s.send(id, nil, &mcpError{Code: -32602, Message: "unknown tool"})
+}
+
+// start registers a cancellable operation before releasing the connection lock.
+func (s *mcpServer) start(id json.RawMessage, p mcpParams, run func(context.Context) (mcpFields, *mcpError)) {
+	ctx, cancel := context.WithCancel(s.session.ctx)
+	s.pending[string(id)] = cancel
+	s.work.Go(func() {
+		defer cancel()
+		result, failure := run(ctx)
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		delete(s.pending, string(id))
+		if ctx.Err() == nil {
+			s.send(id, p.complete(result), failure)
+		}
+	})
 }
