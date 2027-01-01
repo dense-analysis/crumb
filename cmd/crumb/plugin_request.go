@@ -123,8 +123,8 @@ func localSelection(text string) changeSource {
 
 var branchRequest = regexp.MustCompile(`(?i)^(?:the )?branch (\S+)$`)
 var commitRequest = regexp.MustCompile(`(?i)^(?:(?:the )?changes in )?(?:the )?commit (\S+)$`)
-var fromRequest = regexp.MustCompile(`(?i)^(?:(?:the )?(?:changes|diff) )?from (\S+) to (\S+)$`)
-var betweenRequest = regexp.MustCompile(`(?i)^(?:(?:the )?(?:changes|diff) )?between (\S+) and (\S+)$`)
+var toRequest = regexp.MustCompile(`(?i)^(?:(?:the )?(?:changes|diff) )?(?:from )?(\S+) (?:up )?(?:to|through|until) (.+)$`)
+var betweenRequest = regexp.MustCompile(`(?i)^(?:(?:the )?(?:changes|diff) )?between (\S+) and (.+)$`)
 var againstRequest = regexp.MustCompile(`(?i)^(?:this branch|(?:the )?current branch|my branch|HEAD) (?:against|vs\.?) (\S+)$`)
 var rangePrefix = regexp.MustCompile(`(?i)^(?:the )?(?:commit range|range|commits) `)
 var simpleRevision = regexp.MustCompile(`^[a-zA-Z0-9_][a-zA-Z0-9_./-]*([~^][0-9]*)*$`)
@@ -146,9 +146,9 @@ func comparison(ctx context.Context, text string) (string, bool) {
 	if m := againstRequest.FindStringSubmatch(text); m != nil {
 		return checkedRange(ctx, unquoteSelection(m[1]), "...", "HEAD")
 	}
-	for _, pattern := range []*regexp.Regexp{fromRequest, betweenRequest} {
+	for _, pattern := range []*regexp.Regexp{toRequest, betweenRequest} {
 		if m := pattern.FindStringSubmatch(text); m != nil {
-			return checkedRange(ctx, unquoteSelection(m[1]), "..", unquoteSelection(m[2]))
+			return checkedRange(ctx, unquoteSelection(m[1]), "..", rangeDestination(m[2]))
 		}
 	}
 	span := unquoteSelection(rangePrefix.ReplaceAllString(text, ""))
@@ -159,6 +159,16 @@ func comparison(ctx context.Context, text string) (string, bool) {
 		return checkedRange(ctx, left, "..", right)
 	}
 	return text, knownRevision(ctx, text)
+}
+
+// rangeDestination interprets unquoted phrases for HEAD only at the end of a spoken range.
+func rangeDestination(text string) string {
+	switch strings.ToLower(text) {
+	case "now", "head", "current head", "the current head", "current commit", "the current commit",
+		"latest commit", "the latest commit", "last commit", "the last commit", "most recent commit", "the most recent commit":
+		return "HEAD"
+	}
+	return unquoteSelection(text)
 }
 
 // knownBranch keeps an explicit branch request from silently selecting a tag or commit ID.

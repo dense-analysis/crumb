@@ -130,7 +130,14 @@ type one of these requests after `$crumb:crumb-review`.
 | `review commit a1b2c3d` | Only that commit, against its first parent |
 | `the last commit` | `HEAD^..HEAD` |
 | `from v1.0 to v1.1` | `v1.0..v1.1` |
+| `origin/main to now` or `origin/main to HEAD` | `origin/main..HEAD` |
 | `review this branch against main` | `main...HEAD` |
+
+You can omit `from` in `from A to B` and use `up to`, `through` or `until`
+in place of `to`. For example, `origin/main up to the current commit`
+ends at `HEAD`, excluding staged and unstaged edits. At the end of a
+spoken range, `now` means `HEAD`. To name a branch called `now`, use a
+literal range such as `origin/main..now` or put the name in backticks.
 
 Literal ranges keep their two or three dots. CRUMB preserves case and
 checks that each ref resolves unambiguously to a commit in the selected

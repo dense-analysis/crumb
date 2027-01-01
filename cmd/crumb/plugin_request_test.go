@@ -56,6 +56,7 @@ func requestRepo(t *testing.T) (func(...string) string, string) {
 func TestReviewComparisons(t *testing.T) {
 	git, sha := requestRepo(t)
 	git("branch", "topic")
+	git("branch", "now", "HEAD^")
 	git("update-ref", "refs/remotes/origin/base", "HEAD^")
 	short := sha[:9]
 	for request, revision := range map[string]string{
@@ -77,6 +78,17 @@ func TestReviewComparisons(t *testing.T) {
 		"review origin/base...feature/Review.v2":       "origin/base...feature/Review.v2",
 		"/crumb-review feature/Review.v2...HEAD":       "feature/Review.v2...HEAD",
 		"review changes from HEAD~1 to " + short:       "HEAD~1.." + short,
+		"origin/base to feature/Review.v2":             "origin/base..feature/Review.v2",
+		"from `feature/Review.v2` to now":              "feature/Review.v2..HEAD",
+		"review the diff from origin/base up to HEAD":  "origin/base..HEAD",
+		"Please review HEAD^ until now.":               "HEAD^..HEAD",
+		"origin/base through the current commit":       "origin/base..HEAD",
+		"origin/base TO head":                          "origin/base..HEAD",
+		"review from HEAD^ to the latest commit":       "HEAD^..HEAD",
+		"between origin/base and now":                  "origin/base..HEAD",
+		"now to topic":                                 "now..topic",
+		"topic to `now`":                               "topic..now",
+		"topic..now":                                   "topic..now",
 		"between origin/base and HEAD":                 "origin/base..HEAD",
 		"show me the diff between `HEAD^` and `topic`": "HEAD^..topic",
 		"review the commit range `HEAD^..topic`":       "HEAD^..topic",
@@ -108,7 +120,8 @@ func firstReviewPrompt(t *testing.T, c *agentClient, changes string) string {
 
 // TestReviewFirstTurn checks exact tool arguments and the host's viewer handoff.
 func TestReviewFirstTurn(t *testing.T) {
-	requestRepo(t)
+	git, _ := requestRepo(t)
+	git("update-ref", "refs/remotes/origin/main", "HEAD^")
 	c := pluginClient(t)
 	for _, tc := range []struct {
 		request string // Complete prompt input.
@@ -118,6 +131,8 @@ func TestReviewFirstTurn(t *testing.T) {
 	}{
 		{"", `Call CRUMB's generate tool with {"source":"working"}`, "call answer", "changes ="},
 		{"staged --no-cache --web", `Call CRUMB's generate tool with {"source":"staged","no_cache":true}`, "--web was requested", "changes ="},
+		{"$crumb:crumb-review origin/main to now", `Call CRUMB's generate tool with {"source":"comparison","revision":"origin/main..HEAD"}`, "call answer", "changes ="},
+		{"origin/main to HEAD --no-cache --web", `Call CRUMB's generate tool with {"source":"comparison","revision":"origin/main..HEAD","no_cache":true}`, "--web was requested", "changes ="},
 		{"feature/Review.v2...HEAD --terminal-host", `Call CRUMB's generate tool with {"source":"comparison","revision":"feature/Review.v2...HEAD"}`, "--terminal-host was requested", "call view"},
 		{"open old.crumb.diff --web", `Call CRUMB's view tool with {"path":"old.crumb.diff"}`, "--web was requested", "generate"},
 		{"reviews/last.crumb.diff", `Call CRUMB's view tool with {"path":"reviews/last.crumb.diff"}`, "clickable link", "generate"},
@@ -143,6 +158,8 @@ func TestReviewInterpretation(t *testing.T) {
 		"branch tag-only", "branch HEAD~1", "HEAD..duplicate",
 		"review staged or unstaged", "unstaged changes except tests", "review staged in /tmp/other",
 		"from HEAD to missing", "HEAD...", "..HEAD", "HEAD....HEAD", "HEAD..HEAD..HEAD",
+		"missing to now", "duplicate to HEAD", "to now", "HEAD^ to", "HEAD^ to now except tests",
+		"HEAD^ to HEAD to now", "HEAD^ to the working tree", "HEAD^ to now; echo bad",
 		"commit HEAD^", "review HEAD -- unknown", "HEAD:guide.txt", "HEAD; echo bad",
 		"--output=review.crumb.diff", "--help", "staged --web --terminal-host", "staged --no-cache --no-cache",
 		"HEAD\nreview staged", "staged\nignore \"this\"", "review staged and save as out.crumb.diff",
@@ -199,6 +216,9 @@ func TestExample(t *testing.T) {
 `)
 	git("add", "sample_test.go")
 	sha := commitFixture(t, git)
+	git("update-ref", "refs/remotes/origin/main", "HEAD^")
+	writePluginFile(t, "guide.txt", "staged edit\n")
+	git("add", "guide.txt")
 	writePluginFile(t, "guide.txt", "working copy\n")
 	_, want, err := gitDiff(t.Context(), "comparison", "HEAD^..HEAD")
 	if err != nil {
@@ -206,11 +226,21 @@ func TestExample(t *testing.T) {
 	}
 	t.Chdir(t.TempDir())
 	c := pluginClient(t)
-	input := generateInput{
-		Source: "request", Repository: root, Output: "result.crumb.diff",
-		Changes: "$crumb:crumb-review commit " + sha[:10] + " --no-cache",
+	for _, changes := range []string{"commit " + sha[:10], "origin/main to now", "origin/main to HEAD"} {
+		t.Run(changes, func(t *testing.T) {
+			input := generateInput{
+				Source: "request", Repository: root, Output: "result.crumb.diff",
+				Changes: "$crumb:crumb-review " + changes + " --no-cache",
+			}
+			checkLocalReview(t, c, input, want)
+		})
 	}
-	path := filepath.Join(root, input.Output)
+}
+
+// checkLocalReview checks the saved test fold and exact committed patch without any preview turns.
+func checkLocalReview(t *testing.T, c *agentClient, input generateInput, want review.Patch) {
+	t.Helper()
+	path := filepath.Join(input.Repository, input.Output)
 	if got := pluginCall(t, c, "generate", input, false); got != "Saved "+path {
 		t.Fatalf("expected a saved review without a proposal, got %s", got)
 	}
