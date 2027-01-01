@@ -13,6 +13,12 @@ Previews appear in the code column, separated by blank space. Code keeps
 its [source indentation](folding.md#indentation) when the viewer breaks
 long previews across lines. Each preview opens onto the original diff rows.
 
+Both viewers mark a preview with `-` on a reddish background when the fold
+contains deletions and no additions. A fold with any additions gets `~` on
+purple, even if it also removes lines. For example, deleting a function
+shows `-`, while replacing it shows `~`. Unchanged context inside a fold
+doesn't count. For grouped hunks the sign covers the whole group.
+
 ## Syntax and preview layout
 
 The terminal and browser share the same filename rules. They recognize

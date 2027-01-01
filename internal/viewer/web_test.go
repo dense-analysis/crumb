@@ -253,6 +253,31 @@ func TestViewerLicense(t *testing.T) {
 	}
 }
 
+// TestWebRemovalPreview checks both browser renderings of the deleted sortNotes function.
+func TestWebRemovalPreview(t *testing.T) {
+	result, _, err := Read("testdata/sort-notes.crumb.diff", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	if err := WriteHTML(&out, result); err != nil {
+		t.Fatal(err)
+	}
+	page := out.String()
+	if !strings.Contains(page, `<summary class="line fold-line removal">`) ||
+		!strings.Contains(page, `<span class="marker fold-marker">-</span>`) {
+		t.Error("missing removal style or sign in the plain HTML preview")
+	}
+	rows := readSearchableRows(t, page, makePage(result).FileIDs[0])
+	i := slices.IndexFunc(rows, func(row webRow) bool { return row.Count > 0 })
+	if i < 0 {
+		t.Fatal("missing sortNotes fold")
+	}
+	if row := rows[i]; row.Kind != "code removal" || row.Count != 18 || !strings.HasPrefix(row.Text, "func sortNotes(") {
+		t.Fatalf("unexpected fold: %+v", row)
+	}
+}
+
 // TestSearchableRows checks the searchable text and browser highlights in exported and served HTML.
 func TestSearchableRows(t *testing.T) {
 	const danger = "</script><script>alert(1)</script></noscript>"
@@ -267,7 +292,7 @@ func TestSearchableRows(t *testing.T) {
 		{Kind: "meta", Text: "new mode 100755"},
 		{Kind: "header", Text: "@@ -1 +1 @@"},
 		{Kind: " ", Text: "context"},
-		{Kind: "code", Text: "summarise()", Count: 4, Focus: "security"},
+		{Kind: "code focused", Text: "summarise()", Count: 4, Focus: "security"},
 		{Kind: "-", Text: danger, Old: 2},
 		{Kind: "header", Text: "@@ -8 +8 @@"},
 		// The emoji uses two UTF-16 code units before the return keyword.

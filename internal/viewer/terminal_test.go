@@ -45,6 +45,30 @@ func TestExampleReviewNavigation(t *testing.T) {
 	check("Search ignores case")
 }
 
+// TestTerminalRemovalPreview checks the sign and colour of every line in a deleted function.
+func TestTerminalRemovalPreview(t *testing.T) {
+	result, _, err := Read("testdata/sort-notes.crumb.diff", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	model := newTerminalReview(result)
+	model.resize(100, 40)
+	model.jumpFold(true)
+	ordinary, _ := (terminalRow{kind: "fold"}).colors()
+	for i, want := range []string{"- func sortNotes(", "-     sortPinnedFirst", "- }"} {
+		index := model.cursor + i
+		row := model.rows[index]
+		bg, _ := row.colors()
+		if bg == "" || bg == ordinary || !strings.Contains(ansi.Strip(model.renderRow(index, 100)), want) {
+			t.Errorf("expected a removal preview containing %q, got %+v", want, row)
+		}
+	}
+	model.toggleFold()
+	if row := model.rows[model.cursor]; row.kind != "-" || !strings.Contains(row.gutter, "22") {
+		t.Fatalf("expected original deletion at line 22, got %+v", row)
+	}
+}
+
 // TestTerminalExpandsReplacementInPlace verifies that expanding a preview shows its original rows
 // at the same location.
 func TestTerminalExpandsReplacementInPlace(t *testing.T) {
@@ -71,15 +95,14 @@ func TestTerminalExpandsReplacementInPlace(t *testing.T) {
 		}
 	}
 	check(false)
-	for i, row := range model.rows {
-		if row.kind == "fold" {
-			if i == 0 || model.rows[i-1].kind != "space" ||
-				i+2 >= len(model.rows) || model.rows[i+2].kind != "space" {
-				t.Fatal("expected a blank line on both sides of the multiline fold")
-			}
-			model.cursor = i
-			break
-		}
+	model.jumpFold(true)
+	i := model.cursor
+	if !strings.HasSuffix(model.rows[i].gutter, "~ ") {
+		t.Errorf("expected a mixed change marker, got %q", model.rows[i].gutter)
+	}
+	if i == 0 || model.rows[i-1].kind != "space" ||
+		i+2 >= len(model.rows) || model.rows[i+2].kind != "space" {
+		t.Fatal("expected a blank line on both sides of the multiline fold")
 	}
 	model.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
 	check(true)

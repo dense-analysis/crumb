@@ -16,9 +16,10 @@ import (
 
 // terminalSection adds file identity and expansion state to a review section.
 type terminalSection struct {
-	file           string // Patch path used for headings and highlighting.
-	review.Section        // Preview and source rows available to display.
-	open           bool   // Whether the original rows are visible.
+	file           string          // Patch path used for headings and highlighting.
+	review.Section                 // Preview and source rows available to display.
+	marker         review.LineKind // Gutter sign for the collapsed preview.
+	open           bool            // Whether the original rows are visible.
 }
 
 // terminalRow is one screen row in the current terminal layout.
@@ -69,13 +70,21 @@ func newTerminalReview(result review.Review) *terminalReview {
 			for _, line := range strings.Split(metadata, "\n") {
 				lines = append(lines, review.Line{Text: line})
 			}
-			m.sections = append(m.sections, terminalSection{file.Path(), review.Section{
-				Label: "File metadata", IsBrief: true, Segments: []review.Segment{{Lines: lines}},
-			}, false})
+			m.sections = append(m.sections, terminalSection{
+				file:   file.Path(),
+				marker: previewMarker,
+				Section: review.Section{
+					Label: "File metadata", IsBrief: true, Segments: []review.Segment{{Lines: lines}},
+				},
+			})
 		}
 		for _, section := range inlineSections(file) {
-			section.Replacement = previewCode(file.Path(), section.Replacement)
-			m.sections = append(m.sections, terminalSection{file.Path(), section, !section.IsBrief})
+			entry := terminalSection{file: file.Path(), Section: section, open: !section.IsBrief}
+			if section.IsBrief {
+				entry.marker = foldMarker(section)
+				entry.Replacement = previewCode(entry.file, section.Replacement)
+			}
+			m.sections = append(m.sections, entry)
 		}
 	}
 	m.rebuild(-1)
@@ -123,19 +132,12 @@ func (m *terminalReview) appendPreview(i int, section terminalSection) int {
 	if len(m.rows) == 0 || m.rows[len(m.rows)-1].kind != "space" {
 		m.rows = append(m.rows, terminalRow{section: i, kind: "space"})
 	}
-	value := section.preview()
-	marker := "▸"
-	if section.Focus != "" {
-		marker = "!"
-	}
-	gutter := m.gutter("", "", marker)
 	first := len(m.rows)
 	offset := 0
-	for _, line := range strings.Split(value, "\n") {
+	for _, line := range strings.Split(section.preview(), "\n") {
 		line = terminalText(line)
-		m.appendWrapped(line, i, gutter, offset)
+		m.appendWrapped(line, i, offset)
 		offset += len(line) + 1
-		gutter = m.gutter("", "", "~")
 	}
 	m.rows[first].start = true
 	m.rows = append(m.rows, terminalRow{section: i, kind: "space"})
@@ -171,7 +173,13 @@ func (m *terminalReview) gutter(old, new, marker string) string {
 }
 
 // appendWrapped appends wrapped preview rows while preserving their logical text offsets.
-func (m *terminalReview) appendWrapped(text string, section int, gutter string, offset int) {
+func (m *terminalReview) appendWrapped(text string, section, offset int) {
+	marker := m.sections[section].marker
+	kind := "fold"
+	if marker == review.Removed {
+		kind = "removal"
+	}
+	gutter := m.gutter("", "", string(marker))
 	width := max(1, min(m.width-3-ansi.StringWidth(gutter), 96))
 	leading := len(text) - len(strings.TrimLeft(text, " "))
 	continuationIndent := min(leading+2, width/4)
@@ -179,7 +187,7 @@ func (m *terminalReview) appendWrapped(text string, section int, gutter string, 
 	for {
 		n := wrapAt(text, width-padding)
 		m.rows = append(m.rows, terminalRow{
-			text: strings.Repeat(" ", padding) + text[:n], section: section, wrapped: true, gutter: gutter, kind: "fold",
+			text: strings.Repeat(" ", padding) + text[:n], section: section, wrapped: true, gutter: gutter, kind: kind,
 			line: previewLine, offset: offset, indent: padding,
 		})
 		offset += n
@@ -469,6 +477,17 @@ func (m *terminalReview) View() tea.View {
 	return view
 }
 
+// indicator keeps the disclosure or focus hint separate from the change sign.
+func (section terminalSection) indicator() string {
+	if section.open {
+		return "▾"
+	}
+	if section.Focus != "" {
+		return "!"
+	}
+	return "▸"
+}
+
 // renderRow returns a clipped terminal row with the current cursor and fold indicators.
 func (m *terminalReview) renderRow(i, width int) string {
 	row := m.rows[i]
@@ -476,8 +495,8 @@ func (m *terminalReview) renderRow(i, width int) string {
 	if i == m.cursor {
 		prefix = "> "
 	}
-	if row.start && m.sections[row.section].open {
-		prefix = prefix[:1] + "▾"
+	if row.start {
+		prefix = prefix[:1] + m.sections[row.section].indicator()
 	}
 	bg, fg := row.colors()
 	text := m.styleText(row, width, bg, fg)
@@ -501,6 +520,8 @@ func (row terminalRow) colors() (bg, fg string) {
 		bg, fg = "48;2;52;29;36", "38;2;247;217;221"
 	case "fold":
 		bg, fg = "48;2;34;31;53", "38;2;226;218;251"
+	case "removal":
+		bg, fg = "48;2;67;34;30", "38;2;255;223;210"
 	}
 	return bg, fg
 }

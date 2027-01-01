@@ -115,10 +115,12 @@ The patch and review content retain their own terms.
                 {{$lastHeader = $header}}
               {{end}}
               {{if .IsBrief}}
+              {{$marker := foldMarker .}}
               <details class="collapsible inline-fold">
-                <summary class="line fold-line">
+                <summary class="line fold-line{{if eq $marker "-"}} removal{{end}}">
                   <span class="fold-gutter"><span class="chevron"></span></span>
-                  <span class="marker fold-marker">{{if .Focus}}!{{else}}~{{end}}</span>
+                  {{if .Focus}}<span class="marker fold-focus">!</span>{{end}}
+                  <span class="marker fold-marker">{{$marker}}</span>
                   <code class="replacement">{{if .Replacement}}{{preview $file.Path .Replacement}}{{else}}{{.Label}}{{end}}</code>
                   <span class="fold-open">Collapse</span>
                 </summary>

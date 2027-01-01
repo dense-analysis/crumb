@@ -7,11 +7,26 @@ import (
 	"github.com/dense-analysis/crumb/internal/review"
 )
 
-// The viewers insert these rows between source lines when expanding a fold.
+// The viewers supplement the source diff with previews, headers and newline notes.
 const (
-	headerRow   review.LineKind = "header"
-	newlineNote review.LineKind = "note"
+	previewMarker review.LineKind = "~"
+	headerRow     review.LineKind = "header"
+	newlineNote   review.LineKind = "note"
 )
+
+// foldMarker marks a fold as removed only if it contains deletions and no additions.
+func foldMarker(section review.Section) review.LineKind {
+	marker := previewMarker
+	for _, line := range sourceRows(section) {
+		switch line.Kind {
+		case review.Added:
+			return previewMarker
+		case review.Removed:
+			marker = review.Removed
+		}
+	}
+	return marker
+}
 
 // Leave the surrounding unchanged rows visible when the changed core is folded.
 func inlineSections(file review.File) []review.Section {

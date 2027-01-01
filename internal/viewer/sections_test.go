@@ -9,6 +9,31 @@ import (
 	"github.com/dense-analysis/crumb/internal/review"
 )
 
+// TestFoldMarker checks every segment while ignoring headers, context and newline notes.
+func TestFoldMarker(t *testing.T) {
+	context := review.Segment{Header: "@@ -1 +1 @@", Lines: []review.Line{{Kind: review.Context}}}
+	removed := review.Segment{Header: "@@ -5 +4,0 @@", Lines: []review.Line{
+		{Kind: review.Removed, NoNewline: true},
+	}}
+	added := review.Segment{Header: "@@ -8,0 +8 @@", Lines: []review.Line{{Kind: review.Added}}}
+	for _, tc := range []struct {
+		segments []review.Segment // Source runs hidden by one fold.
+		want     review.LineKind  // Expected sign in the diff gutter.
+	}{
+		{nil, "~"},
+		{[]review.Segment{context}, "~"},
+		{[]review.Segment{added}, "~"},
+		{[]review.Segment{removed, added}, "~"},
+		{[]review.Segment{added, removed}, "~"},
+		{[]review.Segment{removed, context, removed}, "-"},
+	} {
+		section := review.Section{IsBrief: true, Segments: tc.segments}
+		if got := foldMarker(section); got != tc.want {
+			t.Errorf("foldMarker(%+v) = %q, want %q", tc.segments, got, tc.want)
+		}
+	}
+}
+
 // TestDependencyGuide verifies the open rows and collapsed columns in every published example.
 func TestDependencyGuide(t *testing.T) {
 	const path = "../../examples/dependencies.crumb.diff"

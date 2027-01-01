@@ -27,10 +27,11 @@ import (
 var webAssets embed.FS
 
 var pageTemplate = template.Must(template.New("index.html").Funcs(template.FuncMap{
-	"plural":   review.Plural,
-	"rows":     webRows,
-	"preview":  previewCode,
-	"sections": inlineSections,
+	"foldMarker": foldMarker,
+	"plural":     review.Plural,
+	"rows":       webRows,
+	"preview":    previewCode,
+	"sections":   inlineSections,
 }).ParseFS(webAssets, "web/index.html", "web/LICENSE"))
 
 // pageData supplies review content and presentation settings to the HTML template.

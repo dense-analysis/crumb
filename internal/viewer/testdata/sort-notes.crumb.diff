@@ -1,0 +1,40 @@
+diff --git a/cmd/dense-notes/list.go b/cmd/dense-notes/list.go
+index c8b4265..cb3789c 100644
+--- a/cmd/dense-notes/list.go
++++ b/cmd/dense-notes/list.go
+@@ -1,8 +1,7 @@	# CRUMB 1 boQCBogQBAAg
+ package main
+ 
+ import (
+-	"cmp"
+ 	"fmt"
+ 	"image/color"
+ 	"slices"
+ 	"strings"
+@@ -18,26 +17,8 @@ import (	# CRUMB 1 boQCBogAYGgJ4bmZ1bmMgc29ydE5vdGVzKG5vdGVzIFtdbm90ZWJvb2suTm90ZSwgYnkgc3RyaW5nKSB7Cglzb3J0UGlubmVkRmlyc3RCeUNyZWF0ZWRPclRpdGxlVW5sZXNzTW9kaWZpZWQobm90ZXMsIGJ5KQp9
+ 	"fyne.io/fyne/v2/theme"
+ 	"fyne.io/fyne/v2/widget"
+ )
+ 
+-func sortNotes(notes []notebook.Note, by string) {
+-	if by == "Modified" {
+-		return
+-	}
+-	slices.SortStableFunc(notes, func(a, b notebook.Note) int {
+-		if a.Pinned != b.Pinned {
+-			if a.Pinned {
+-				return -1
+-			}
+-			return 1
+-		}
+-		if by == "Created" {
+-			return cmp.Compare(b.Created, a.Created)
+-		}
+-		return cmp.Compare(strings.ToLower(a.Name()), strings.ToLower(b.Name()))
+-	})
+-}
+-
+ func (ui *notesWindow) noteList() *fyne.Container {
+ 	ui.search = ui.input()
+ 	ui.search.Icon = icon("search")
+ 	ui.search.SetPlaceHolder("Search notes")

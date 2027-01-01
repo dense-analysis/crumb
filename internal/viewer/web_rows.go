@@ -12,7 +12,7 @@ import (
 // Each fold owns the next Count rows, even across hunk and viewport boundaries.
 // Keep the text intact so a search can match across syntax colours.
 type webRow struct {
-	Kind   string       `json:"kind"`             // Diff marker or display category for the row.
+	Kind   string       `json:"kind"`             // Diff marker or display classes for the row.
 	Text   string       `json:"text"`             // Complete row text before syntax styling.
 	Old    int          `json:"old,omitempty"`    // One-based original line number when present.
 	New    int          `json:"new,omitempty"`    // One-based resulting line number when present.
@@ -58,13 +58,7 @@ func webRows(file review.File, sections []review.Section) []webRow {
 		}
 		fold := len(rows)
 		if section.IsBrief {
-			row := webRow{Kind: "prose", Text: section.Label, Focus: section.Focus}
-			if section.Replacement != "" {
-				row.Kind = "code"
-				row.Text = previewCode(file.Path(), section.Replacement)
-				row.highlight(file.Path())
-			}
-			rows = append(rows, row)
+			rows = append(rows, webPreview(file.Path(), section))
 		}
 		for _, line := range sourceRows(section) {
 			row := webRow{Kind: string(line.Kind), Text: line.Text, Old: line.Old, New: line.New}
@@ -80,6 +74,23 @@ func webRows(file review.File, sections []review.Section) []webRow {
 		}
 	}
 	return rows
+}
+
+// webPreview prepares the text and display classes for a browser fold button.
+func webPreview(path string, section review.Section) webRow {
+	row := webRow{Kind: "prose", Text: section.Label, Focus: section.Focus}
+	if section.Replacement != "" {
+		row.Kind = "code"
+		row.Text = previewCode(path, section.Replacement)
+		row.highlight(path)
+	}
+	if foldMarker(section) == review.Removed {
+		row.Kind += " removal"
+	}
+	if row.Focus != "" {
+		row.Kind += " focused"
+	}
+	return row
 }
 
 // metadataRows returns a searchable fold for the extended file headers.

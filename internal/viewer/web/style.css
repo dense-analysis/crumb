@@ -440,8 +440,21 @@ mark.current { color: #271500; background: #ffa652; outline: 1px solid #b35c15; 
   padding-block: 2px;
 }
 .fold-line:hover { background: #e9e6f8; }
+.fold-line.removal { background: #ffeae2; }
+.fold-line.removal:hover { background: #ffe0d4; }
+.fold-line.removal .tok-comment { color: var(--muted); }
+/* Buttons supply either a tilde or a focus hint. Keep hints beside the
+   chevron and place the change sign in the same column as the diff signs. */
+.fold-focus, button.focused .fold-marker { grid-area: 1 / 2; }
+button.removal:not(.focused) .fold-marker { display: none; }
+button.focused::before, button.removal::before {
+  grid-area: 1 / 3;
+  text-align: center;
+}
+button.focused::before { content: "~"; }
+button.removal::before { content: "-"; }
 .fold-gutter {
-  grid-column: span 2;
+  grid-area: 1 / 1 / 2 / 3;
   display: flex;
   justify-content: center;
   align-items: start;
@@ -449,7 +462,8 @@ mark.current { color: #271500; background: #ffa652; outline: 1px solid #b35c15; 
 }
 .fold-gutter .chevron { margin-top: 7px; }
 .inline-fold[open] .chevron { transform: rotate(45deg); }
-.fold-marker { color: #63509c; }
+.fold-marker, .fold-focus, button.focused::before { color: #63509c; }
+.removal .fold-marker, .removal .fold-focus, button.removal::before { color: #923615; }
 .fold-line .replacement { padding-right: 12px; }
 .fold-line .prose { padding-left: .5ch; overflow-wrap: anywhere; }
 .fold-open { display: none; }
